@@ -71,8 +71,8 @@ export default function BlipAI() {
         {!chatOpen && (
           <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
             data-testid="blip-ai-open-btn" onClick={() => setChatOpen(true)}
-            className="ring-pulse fixed bottom-5 right-5 z-50 isolate flex h-14 items-center gap-2 rounded-full bg-electric pl-4 pr-5 font-display font-bold text-white shadow-electric">
-            <Sparkles className="h-5 w-5" /> Blip AI
+            className="ring-pulse fixed bottom-4 right-4 z-50 isolate flex h-12 items-center gap-2 rounded-full bg-electric px-3.5 font-display font-bold text-white shadow-electric sm:bottom-5 sm:right-5 sm:h-14 sm:pl-4 sm:pr-5">
+            <Sparkles className="h-5 w-5" /> <span className="hidden sm:inline">Blip AI</span>
           </motion.button>
         )}
       </AnimatePresence>

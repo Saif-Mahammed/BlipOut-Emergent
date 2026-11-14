@@ -57,6 +57,7 @@ export function ShopProvider({ children }) {
   const { pathname } = useRoute();
   const goShop = (cat) => {
     if (cat) setCategory(cat);
+    if (cat === "all") setSearch("");
     if (pathname !== "/shop") navigate("/shop");
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };

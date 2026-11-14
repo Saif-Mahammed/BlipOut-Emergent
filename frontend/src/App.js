@@ -29,7 +29,7 @@ function App() {
           <div className="relative min-h-screen">
             <CursorGlow />
             <Header />
-            <main className="relative">
+            <main className="relative pb-16 sm:pb-0">
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/shop" element={<Shop />} />

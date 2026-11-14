@@ -11,6 +11,7 @@ Premium responsive hyperlocal e-commerce prototype (INR, India) with Blip AI sho
 - Cart drawer with bill & free-delivery progress; simulated checkout + animated tracker (clearly labeled)
 - Blip AI floating chat: streaming, prompt chips, product chips with Add, live/demo indicator
 - Tested: 100% backend & frontend (iteration_1)
+- Jun 2026: Warm orange/golden theme, Bricolage Grotesque + Instrument Sans fonts, cursor glow, parallax everywhere, promo banner, refined cards, multi-page (/, /shop, /deals) — tested iteration_2 100%
 
 ## Backlog
 - P1: product detail quick view, saved addresses
