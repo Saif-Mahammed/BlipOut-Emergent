@@ -30,6 +30,8 @@ export function ShopProvider({ children }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState(null);
+  const askBlip = (text) => { setChatOpen(true); setPendingPrompt(text); };
 
   useEffect(() => {
     axios.get(`${API}/catalog`).then(({ data }) => {
@@ -65,7 +67,7 @@ export function ShopProvider({ children }) {
   const value = {
     products, categories, byId, aiMode, cart, setQty, add, items, count, subtotal, mrpTotal,
     location, setLocation, search, setSearch, category, setCategory, goShop,
-    cartOpen, setCartOpen, checkoutOpen, setCheckoutOpen, chatOpen, setChatOpen,
+    cartOpen, setCartOpen, checkoutOpen, setCheckoutOpen, chatOpen, setChatOpen, askBlip, pendingPrompt, setPendingPrompt,
     clearCart: () => setCart({}),
   };
   return <ShopCtx.Provider value={value}>{children}</ShopCtx.Provider>;

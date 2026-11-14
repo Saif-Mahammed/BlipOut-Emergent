@@ -18,7 +18,7 @@ export default function Hero() {
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:pb-24 lg:pt-16">
         <motion.div style={{ y: textY }}>
           <motion.span {...up(0)} className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold shadow-sm">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 blink" /> Delivering now in {location.area} · <i className="font-serif-i text-sm">bas</i> {location.eta} min!
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Delivering now in {location.area} · <i className="font-serif-i text-sm">bas</i> {location.eta} min!
           </motion.span>
           <motion.h1 {...up(0.08)} className="mt-6 text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl lg:text-7xl">
             Your whole<br /><span className="font-serif-i font-normal">mohalla,</span><br /><span className="text-electric">delivered in a </span><span className="font-serif-i font-normal text-electric">blip.</span>

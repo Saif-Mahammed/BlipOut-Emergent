@@ -58,7 +58,8 @@
         font-family: 'Instrument Sans', sans-serif;
         transition: background-color .3s ease, color .3s ease;
     }
-    h1, h2, h3, h4, .font-display { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.03em; }
+    h1, h2, h3, h4, .font-display { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.025em; font-optical-sizing: auto; }
+    body { font-feature-settings: "ss01", "cv11"; text-rendering: optimizeLegibility; }
     ::selection { background: hsl(var(--primary) / .25); }
     body::after {
         content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: .035;

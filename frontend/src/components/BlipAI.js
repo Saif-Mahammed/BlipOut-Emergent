@@ -34,7 +34,7 @@ const Bubble = ({ m }) => {
 };
 
 export default function BlipAI() {
-  const { chatOpen, setChatOpen, aiMode } = useShop();
+  const { chatOpen, setChatOpen, aiMode, pendingPrompt, setPendingPrompt } = useShop();
   const [msgs, setMsgs] = useState([GREETING]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,13 +65,19 @@ export default function BlipAI() {
     setBusy(false);
   };
 
+  useEffect(() => {
+    if (!pendingPrompt || busy) return;
+    setPendingPrompt(null);
+    send(pendingPrompt);
+  }, [pendingPrompt, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <>
       <AnimatePresence>
         {!chatOpen && (
           <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
             data-testid="blip-ai-open-btn" onClick={() => setChatOpen(true)}
-            className="ring-pulse fixed bottom-4 right-4 z-50 isolate flex h-12 items-center gap-2 rounded-full bg-electric px-3.5 font-display font-bold text-white shadow-electric sm:bottom-5 sm:right-5 sm:h-14 sm:pl-4 sm:pr-5">
+            className="fixed bottom-4 right-4 z-50 flex h-12 items-center gap-2 rounded-full bg-electric px-3.5 font-display font-bold text-white shadow-electric sm:bottom-5 sm:right-5 sm:h-14 sm:pl-4 sm:pr-5">
             <Sparkles className="h-5 w-5" /> <span className="hidden sm:inline">Blip AI</span>
           </motion.button>
         )}
@@ -92,7 +98,7 @@ export default function BlipAI() {
                 <div className="flex-1">
                   <p className="font-display text-lg font-bold leading-tight">Blip AI</p>
                   <p data-testid="blip-ai-mode" className="flex items-center gap-1.5 text-xs text-white/80">
-                    <span className={`h-1.5 w-1.5 rounded-full ${aiMode === "live" ? "bg-emerald-300" : "bg-amber-300"} blink`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${aiMode === "live" ? "bg-emerald-300" : "bg-amber-300"}`} />
                     {aiMode === "live" ? "Online · replies in seconds" : "DEMO MODE · scripted answers"}
                   </p>
                 </div>
