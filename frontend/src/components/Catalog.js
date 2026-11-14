@@ -30,7 +30,7 @@ export default function Catalog() {
 
   return (
     <section id="shop" data-testid="product-catalog" className="mx-auto max-w-7xl scroll-mt-28 px-4 py-16 sm:px-6 lg:px-8">
-      <SectionHead eyebrow="All products" title="Shop the neighbourhood" />
+      <SectionHead eyebrow="All products" title={<>Shop the <span className="font-serif-i font-normal text-electric">mohalla</span></>} />
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-1 lg:px-0">
           {pill("all", "All")}
@@ -53,7 +53,7 @@ export default function Catalog() {
       ) : (
         <div data-testid="catalog-empty" className="flex flex-col items-center rounded-3xl border border-dashed py-16 text-center">
           <SearchX className="h-10 w-10 text-muted-foreground" />
-          <p className="mt-3 font-semibold">Nothing found nearby</p>
+          <p className="mt-3 font-semibold">Arre, nothing found nearby!</p>
           <button data-testid="clear-filters-btn" onClick={() => { setSearch(""); setCategory("all"); }} className="mt-4 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white">Clear filters</button>
         </div>
       )}

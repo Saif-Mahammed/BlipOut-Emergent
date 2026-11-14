@@ -10,7 +10,7 @@ export const QtyControl = ({ p, small }) => {
   if (!qty)
     return (
       <motion.button whileTap={{ scale: 0.92 }} data-testid={`add-to-cart-${p.id}`}
-        onClick={() => { add(p.id); toast.success(`${p.name} added to cart`); }}
+        onClick={() => { add(p.id); toast.success(`${p.name} added — jhakaas!`); }}
         className={`${h} rounded-full bg-primary/10 px-4 text-sm font-bold text-primary ring-1 ring-primary/30 hover:bg-primary hover:text-white transition-colors`}>
         Add
       </motion.button>

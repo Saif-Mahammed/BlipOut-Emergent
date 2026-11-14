@@ -17,13 +17,13 @@ export default function Deals() {
             <Flame className="h-3.5 w-3.5" /> Today only
           </span>
           <h1 className="mt-5 text-4xl font-extrabold leading-[1] tracking-tight sm:text-5xl lg:text-7xl">
-            Golden hour <span className="text-electric">deals.</span>
+            Golden hour <span className="font-serif-i font-normal text-electric">deals.</span>
           </h1>
-          <p className="mt-4 max-w-lg text-muted-foreground">The biggest discounts in your neighbourhood, refreshed every morning.</p>
+          <p className="mt-4 max-w-lg text-muted-foreground"><em className="font-serif-i text-lg text-foreground">Paisa vasool</em> discounts from your neighbourhood, refreshed every morning.</p>
         </Parallax>
       </section>
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <SectionHead eyebrow="Biggest savings" title="Steals of the day" />
+        <SectionHead eyebrow="Biggest savings" title={<>Steals of the <span className="font-serif-i font-normal text-electric">day</span></>} />
         <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
           {top.map((p, i) => <Parallax key={p.id} speed={10 + (i % 4) * 8}><ProductCard p={p} /></Parallax>)}
         </div>

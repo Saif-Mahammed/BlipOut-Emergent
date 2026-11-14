@@ -31,8 +31,8 @@ export default function CartSheet() {
         {!items.length ? (
           <div data-testid="cart-empty" className="flex flex-1 flex-col items-center justify-center p-8 text-center">
             <div className="grid h-16 w-16 place-items-center rounded-2xl bg-accent"><ShoppingBag className="h-7 w-7 text-primary" /></div>
-            <p className="mt-4 font-display text-lg font-bold">Your cart is empty</p>
-            <p className="text-sm text-muted-foreground">Fresh stuff is just a blip away.</p>
+            <p className="mt-4 font-display text-lg font-bold">Cart khaali hai, boss!</p>
+            <p className="text-sm text-muted-foreground">Ekdum fresh stuff is just a blip away.</p>
             <button data-testid="cart-browse-btn" onClick={() => { setCartOpen(false); goShop("all"); }} className="mt-5 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white">Browse products</button>
           </div>
         ) : (

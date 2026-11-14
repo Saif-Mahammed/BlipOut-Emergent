@@ -3,6 +3,7 @@ import Hero from "@/components/Hero";
 import Categories from "@/components/Categories";
 import ProductRail from "@/components/ProductRail";
 import PromoBanner from "@/components/PromoBanner";
+import MohallaSection from "@/components/MohallaSection";
 
 export default function Home() {
   return (
@@ -10,6 +11,7 @@ export default function Home() {
       <Hero />
       <Categories />
       <ProductRail kind="trending" />
+      <MohallaSection />
       <PromoBanner />
     </Page>
   );

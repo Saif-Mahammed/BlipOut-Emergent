@@ -18,9 +18,9 @@ export default function PromoBanner() {
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
         <motion.div style={{ y: textY }} className="relative flex h-full max-w-xl flex-col justify-center p-8 text-white sm:p-14">
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-widest backdrop-blur">
-            <Leaf className="h-3.5 w-3.5" /> Mango season is here
+            <Leaf className="h-3.5 w-3.5" /> Aam ka season aa gaya!
           </span>
-          <h2 className="mt-5 text-4xl font-extrabold leading-[0.95] sm:text-6xl">Sun-ripened.<br /><span className="text-electric">Door-delivered.</span></h2>
+          <h2 className="mt-5 text-4xl font-extrabold leading-[0.95] sm:text-6xl">Sun-ripened.<br /><span className="font-serif-i font-normal text-electric">Door-delivered.</span></h2>
           <p className="mt-4 max-w-sm text-sm text-white/80 sm:text-base">Ratnagiri Alphonsos picked this week, at your door in about 12 minutes.</p>
           <button data-testid="promo-shop-btn" onClick={() => goShop("fresh")}
             className="group mt-7 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-white px-6 font-semibold text-black hover:-translate-y-0.5 transition-transform">

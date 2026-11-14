@@ -17,7 +17,7 @@ export default function Categories() {
   const { categories, goShop } = useShop();
   return (
     <section data-testid="category-grid" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-      <SectionHead eyebrow="Shop by category" title="Everything, around the corner" />
+      <SectionHead eyebrow="Shop by category" title={<>Everything, <span className="font-serif-i font-normal text-electric">around the corner</span></>} />
       <div className="grid grid-cols-3 gap-3 sm:gap-5 lg:grid-cols-6">
         {categories.map((c, i) => (
           <Parallax key={c.id} speed={[18, 40, 26, 48, 22, 36][i % 6]}>

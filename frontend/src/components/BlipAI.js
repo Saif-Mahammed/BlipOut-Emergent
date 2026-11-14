@@ -4,8 +4,8 @@ import { Sparkles, X, ArrowUp } from "lucide-react";
 import { useShop, API, inr } from "@/context/ShopContext";
 import { QtyControl } from "@/components/ProductCard";
 
-const PROMPTS = ["Snacks under ₹300", "Compare the earbuds and headphones", "Healthy breakfast ideas", "Gift ideas under ₹1000"];
-const GREETING = { role: "assistant", content: "Hey! I'm Blip, your neighbourhood shopping buddy. Ask me to find products, compare items, or plan a quick order." };
+const PROMPTS = ["Snacks under ₹300", "Earbuds vs headphones — kaunsa lu?", "Healthy nashta ideas", "Gift ideas under ₹1000"];
+const GREETING = { role: "assistant", content: "Namaste! Main Blip hoon, your mohalla shopping buddy. Products dhoondhna ho, compare karna ho, or a quick order plan karna ho, just ask. Kya chahiye aaj?" };
 
 const ProductChip = ({ p }) => (
   <div data-testid={`ai-product-${p.id}`} className="flex items-center gap-2 rounded-xl border bg-background p-2">

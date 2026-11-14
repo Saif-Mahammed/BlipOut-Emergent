@@ -5,8 +5,8 @@ import { SectionHead } from "@/components/Categories";
 import { Parallax } from "@/components/Motion";
 
 const COPY = {
-  trending: { eyebrow: "Trending near you", title: "What your neighbours are ordering" },
-  featured: { eyebrow: "Featured", title: "Handpicked for you this week" },
+  trending: { eyebrow: "Trending near you", title: <>What your <span className="font-serif-i font-normal text-electric">padosi</span> are ordering</> },
+  featured: { eyebrow: "Featured", title: <>Handpicked, <span className="font-serif-i font-normal text-electric">ekdum special</span></> },
 };
 
 export default function ProductRail({ kind }) {
