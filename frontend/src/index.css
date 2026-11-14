@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -12,7 +12,7 @@
         --card-foreground: 222 47% 7%;
         --popover: 0 0% 100%;
         --popover-foreground: 222 47% 7%;
-        --primary: 221 83% 53%;
+        --primary: 226 100% 55%;
         --primary-foreground: 0 0% 100%;
         --secondary: 210 40% 97%;
         --secondary-foreground: 222 47% 11%;
@@ -28,13 +28,13 @@
         --radius: 1rem;
     }
     .dark {
-        --background: 222 42% 6%;
+        --background: 228 45% 5%;
         --foreground: 210 40% 98%;
-        --card: 221 39% 11%;
+        --card: 228 35% 9%;
         --card-foreground: 210 40% 98%;
-        --popover: 221 39% 11%;
+        --popover: 228 35% 9%;
         --popover-foreground: 210 40% 98%;
-        --primary: 217 91% 60%;
+        --primary: 224 100% 64%;
         --primary-foreground: 0 0% 100%;
         --secondary: 217 33% 15%;
         --secondary-foreground: 210 40% 98%;
@@ -55,12 +55,34 @@
     html { scroll-behavior: smooth; }
     body {
         @apply bg-background text-foreground antialiased;
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: 'Instrument Sans', sans-serif;
         transition: background-color .3s ease, color .3s ease;
     }
-    h1, h2, h3, h4, .font-display { font-family: 'Outfit', sans-serif; }
+    h1, h2, h3, h4, .font-display { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.03em; }
     ::selection { background: hsl(var(--primary) / .25); }
+    body::after {
+        content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: .035;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
 }
+
+@layer utilities {
+    .text-electric {
+        background: linear-gradient(100deg, hsl(var(--primary)) 0%, #5b8cff 45%, #22d3ee 100%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .bg-electric { background: linear-gradient(135deg, hsl(var(--primary)) 0%, #3b6bff 55%, #2bb5f0 100%); }
+    .shadow-electric { box-shadow: 0 12px 36px -8px hsl(var(--primary) / .55); }
+    .marquee { animation: marquee 28s linear infinite; }
+    .dot { animation: dot 1.2s ease-in-out infinite; }
+    .ring-pulse::before {
+        content: ""; position: absolute; inset: 0; border-radius: 9999px; background: hsl(var(--primary));
+        animation: ring 2.4s ease-out infinite; z-index: -1;
+    }
+}
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes dot { 0%,80%,100% { transform: translateY(0); opacity: .4 } 40% { transform: translateY(-4px); opacity: 1 } }
+@keyframes ring { 0% { transform: scale(1); opacity: .45 } 100% { transform: scale(1.6); opacity: 0 } }
 
 @layer utilities {
     .no-scrollbar::-webkit-scrollbar { display: none; }

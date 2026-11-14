@@ -17,14 +17,14 @@ export default function Hero() {
             <span className="h-2 w-2 rounded-full bg-emerald-500 blink" /> Delivering now in {location.area} · {location.eta} min
           </motion.span>
           <motion.h1 {...up(0.08)} className="mt-6 text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl lg:text-7xl">
-            Your whole<br />neighbourhood,<br /><span className="text-primary">delivered in a blip.</span>
+            Your whole<br />neighbourhood,<br /><span className="text-electric">delivered in a blip.</span>
           </motion.h1>
           <motion.p {...up(0.16)} className="mt-6 max-w-lg text-base text-muted-foreground sm:text-lg">
             Fresh groceries, snacks, gadgets and daily essentials from stores around you — at your door before your chai cools.
           </motion.p>
           <motion.div {...up(0.24)} className="mt-8 flex flex-wrap gap-3">
             <button data-testid="hero-shop-now-btn" onClick={() => goShop("all")}
-              className="group inline-flex h-12 items-center gap-2 rounded-full bg-primary px-7 font-semibold text-white shadow-[0_10px_30px_hsl(var(--primary)/.4)] hover:-translate-y-0.5 transition-transform">
+              className="group inline-flex h-12 items-center gap-2 rounded-full bg-electric px-7 font-semibold text-white shadow-electric hover:-translate-y-0.5 transition-transform">
               Start shopping <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
             </button>
             <button data-testid="hero-ask-ai-btn" onClick={() => setChatOpen(true)}
@@ -62,6 +62,17 @@ export default function Hero() {
             <Zap className="h-3.5 w-3.5 text-primary" fill="currentColor" /> FREE delivery over ₹499
           </div>
         </motion.div>
+      </div>
+      <div className="relative overflow-hidden border-y bg-foreground py-3 text-background">
+        <div className="marquee flex w-max gap-10 whitespace-nowrap font-display text-sm font-semibold">
+          {[0, 1].map((k) => (
+            <div key={k} className="flex gap-10" aria-hidden={k === 1}>
+              {["10-minute delivery", "Fresh from local farms", "Free delivery over ₹499", "Gadgets in a blip", "Ask Blip AI anything", "Up to 40% off today"].map((t) => (
+                <span key={t} className="flex items-center gap-10">{t}<Zap className="h-3.5 w-3.5 text-primary" fill="currentColor" /></span>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

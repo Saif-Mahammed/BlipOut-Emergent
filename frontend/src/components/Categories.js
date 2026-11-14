@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 import { useShop } from "@/context/ShopContext";
 
 export const SectionHead = ({ eyebrow, title, action }) => (
@@ -21,10 +22,14 @@ export default function Categories() {
           <motion.button key={c.id} data-testid={`category-tile-${c.id}`} onClick={() => goShop(c.id)}
             initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}
             whileHover={{ y: -4 }} className="group text-left">
-            <div className="aspect-square overflow-hidden rounded-2xl border bg-secondary">
-              <img src={c.image} alt={c.name} loading="lazy" className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500" />
+            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border bg-secondary">
+              <img src={c.image} alt={c.name} loading="lazy" className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-700" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-transparent" />
+              <div className="absolute bottom-2.5 left-3 right-3 font-display text-xs font-bold leading-tight text-white sm:text-base">{c.name}</div>
+              <div className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-white/90 text-black opacity-0 group-hover:opacity-100 transition-opacity">
+                <ArrowUpRight className="h-4 w-4" />
+              </div>
             </div>
-            <div className="mt-2 text-xs font-semibold sm:text-sm">{c.name}</div>
           </motion.button>
         ))}
       </div>

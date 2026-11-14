@@ -7,7 +7,7 @@ import { useShop, LOCATIONS } from "@/context/ShopContext";
 
 export const Logo = () => (
   <a href="#top" data-testid="logo-link" className="flex items-center gap-2 shrink-0">
-    <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-white shadow-[0_6px_20px_hsl(var(--primary)/.45)]">
+    <span className="grid h-9 w-9 place-items-center rounded-xl bg-electric text-white shadow-electric">
       <Zap className="h-5 w-5" fill="currentColor" />
     </span>
     <span className="font-display text-xl font-extrabold tracking-tight">blipout</span>
