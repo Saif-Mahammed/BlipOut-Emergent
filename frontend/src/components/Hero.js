@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, Sparkles, Zap, Star, Bike } from "lucide-react";
 import { useShop } from "@/context/ShopContext";
 
@@ -7,12 +7,16 @@ const up = (d) => ({ initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0
 
 export default function Hero() {
   const { location, goShop, setChatOpen } = useShop();
+  const { scrollY } = useScroll();
+  const imgY = useTransform(scrollY, [0, 700], [0, 90]);
+  const cardY = useTransform(scrollY, [0, 700], [0, -60]);
+  const textY = useTransform(scrollY, [0, 700], [0, 50]);
   return (
     <section id="top" data-testid="hero-section" className="relative overflow-hidden">
       <div className="absolute inset-0 glow-bg" />
       <div className="absolute inset-0 grid-bg opacity-70" />
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:pb-24 lg:pt-16">
-        <div>
+        <motion.div style={{ y: textY }}>
           <motion.span {...up(0)} className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold shadow-sm">
             <span className="h-2 w-2 rounded-full bg-emerald-500 blink" /> Delivering now in {location.area} · {location.eta} min
           </motion.span>
@@ -37,11 +41,11 @@ export default function Hero() {
               <div key={b}><div className="font-display text-2xl font-extrabold">{a}</div><div className="text-muted-foreground">{b}</div></div>
             ))}
           </motion.div>
-        </div>
+        </motion.div>
 
-        <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.1 }} className="relative">
+        <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.1 }} style={{ y: cardY }} className="relative">
           <div className="relative aspect-[4/4.2] overflow-hidden rounded-[2rem] border shadow-2xl shadow-primary/10">
-            <img src={HERO_IMG} alt="Fresh groceries" className="h-full w-full object-cover" />
+            <motion.img style={{ y: imgY, scale: 1.18 }} src={HERO_IMG} alt="Fresh groceries" className="h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
             <div className="absolute bottom-5 left-5 right-5 text-white">
               <div className="text-xs font-semibold uppercase tracking-widest opacity-80">Today's flash deal</div>

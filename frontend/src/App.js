@@ -11,17 +11,21 @@ import CartSheet from "@/components/CartSheet";
 import CheckoutDialog from "@/components/CheckoutDialog";
 import BlipAI from "@/components/BlipAI";
 import Footer from "@/components/Footer";
+import CursorGlow from "@/components/CursorGlow";
+import PromoBanner from "@/components/PromoBanner";
 
 function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
       <ShopProvider>
-        <div className="min-h-screen">
+        <div className="relative min-h-screen">
+          <CursorGlow />
           <Header />
-          <main>
+          <main className="relative">
             <Hero />
             <Categories />
             <ProductRail kind="trending" />
+            <PromoBanner />
             <ProductRail kind="featured" />
             <Catalog />
           </main>

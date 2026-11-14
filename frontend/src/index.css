@@ -67,6 +67,11 @@
 }
 
 @layer utilities {
+    .cursor-glow {
+        background:
+            radial-gradient(520px circle at var(--x, 70%) var(--y, 20%), hsl(var(--primary) / .13), transparent 60%),
+            radial-gradient(900px circle at calc(var(--x, 70%) * .6) calc(var(--y, 20%) * .6 + 200px), rgba(34, 211, 238, .06), transparent 65%);
+    }
     .text-electric {
         background: linear-gradient(100deg, hsl(var(--primary)) 0%, #5b8cff 45%, #22d3ee 100%);
         -webkit-background-clip: text; background-clip: text; color: transparent;
