@@ -1,0 +1,224 @@
+{
+  "project_info": {
+    "name": "Blipout",
+    "tagline": "Hyperlocal Superfast Shopping — Delivered in 10-15 Minutes",
+    "app_type": "E-Commerce SPA (Hyperlocal Quick Commerce)",
+    "market": "Indian Market (Currency: INR ₹)",
+    "stack": {
+      "framework": "React.js (JavaScript, .js files)",
+      "styling": "Tailwind CSS",
+      "animations": "Framer Motion",
+      "icons": "Lucide React",
+      "components": "Shadcn UI (Customized for React JS)",
+      "theme": "Light & Dark Mode (using next-themes or state wrapper)"
+    }
+  },
+  "design_identity": {
+    "archetype": "The Electric Modernist & Hyperlocal Speed",
+    "core_feeling": "Ultrafast, razor-sharp, premium, effortless, reliable",
+    "theme_modes": {
+      "light": {
+        "background": "#FFFFFF",
+        "surface": "#F8FAFC",
+        "surface_elevated": "#FFFFFF",
+        "text_primary": "#0F172A",
+        "text_secondary": "#475569",
+        "border": "#E2E8F0"
+      },
+      "dark": {
+        "background": "#090D16",
+        "surface": "#111827",
+        "surface_elevated": "#1F2937",
+        "text_primary": "#F8FAFC",
+        "text_secondary": "#94A3B8",
+        "border": "#1E293B"
+      }
+    },
+    "colors": {
+      "electric_blue_primary": "#2563EB",
+      "electric_blue_hover": "#1D4ED8",
+      "electric_blue_light": "#EFF6FF",
+      "electric_blue_dark_glow": "rgba(37, 99, 235, 0.25)",
+      "accent_emerald": "#10B981",
+      "accent_amber": "#F59E0B",
+      "accent_rose": "#F43F5E",
+      "gradients": {
+        "hero_badge": "bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500",
+        "blue_glow": "radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.15) 0%, transparent 70%)",
+        "card_subtle": "bg-gradient-to-b from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent"
+      }
+    }
+  },
+  "typography": {
+    "heading_font": "Outfit, Plus Jakarta Sans, sans-serif",
+    "body_font": "Plus Jakarta Sans, sans-serif",
+    "mono_font": "JetBrains Mono, monospace",
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-semibold tracking-tight",
+      "h4": "text-lg font-semibold",
+      "body": "text-base font-normal leading-relaxed",
+      "small": "text-sm font-medium",
+      "micro": "text-xs font-semibold tracking-wider uppercase"
+    }
+  },
+  "spacing_and_layout": {
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "grid_bento": "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6",
+    "card_padding": "p-4 sm:p-5 lg:p-6",
+    "radius": {
+      "card": "rounded-2xl",
+      "button": "rounded-full",
+      "badge": "rounded-full",
+      "modal": "rounded-3xl"
+    },
+    "shadows": {
+      "card_hover": "hover:shadow-xl hover:shadow-blue-500/10 hover:-translate-y-1 transition-all duration-300",
+      "glow_blue": "shadow-[0_0_25px_rgba(37,99,235,0.3)]",
+      "float_bar": "shadow-[0_10px_30px_rgba(0,0,0,0.12)]"
+    }
+  },
+  "key_features_and_components": [
+    {
+      "name": "Navigation & Hyperlocal Header",
+      "description": "Sticky blurred header with Blipout logo, real-time location selector (Bengaluru, Mumbai, Delhi, Hyderabad), instant search bar with search trigger modal, cart button with dynamic item count badge, theme toggle button, and user status.",
+      "testid": "header-nav"
+    },
+    {
+      "name": "Location Selector Modal",
+      "description": "Interactive city/locality picker (e.g., Indiranagar, Bengaluru - 11 mins delivery; Bandra West, Mumbai - 9 mins delivery) showing live speed estimate badge.",
+      "testid": "location-selector-modal"
+    },
+    {
+      "name": "Hero Section",
+      "description": "Express delivery showcase with animated 10-Min countdown timer badge, quick category jump chips, hero banner featuring flash deals & free delivery offer bar.",
+      "testid": "hero-section"
+    },
+    {
+      "name": "Category Navigation & Grid",
+      "description": "Rounded icon categories with active state pill sliders: Fresh Vegetables & Fruits, Dairy & Bakery, Munchies & Drinks, Electronics & Accessories, Beauty & Skincare, Home & Kitchen.",
+      "testid": "category-grid"
+    },
+    {
+      "name": "Product Catalog & Filters",
+      "description": "Interactive catalog with search bar, subcategory filters, sort dropdown (Price: Low to High, High to Low, Rating, Fast Delivery), price range slider, organic/veg filters, and responsive product grid.",
+      "testid": "product-catalog"
+    },
+    {
+      "name": "Product Cards",
+      "description": "Rounded card with image hover zoom, fast delivery badge (⚡ 10 mins), weight/size badge, rating star badge, INR price formatting (e.g. ₹149 original ₹199), and quick Add button (+/- quantity controls when added).",
+      "testid": "product-card"
+    },
+    {
+      "name": "Cart Drawer (Slide-Over)",
+      "description": "Slide-over cart drawer with cart items list, quantity modifiers, item removal, free delivery progress bar ('Add ₹75 more for FREE delivery'), bill breakup (Item Total, Delivery Fee, Handling Charge, Total Savings), and simulated checkout button.",
+      "testid": "cart-drawer"
+    },
+    {
+      "name": "Simulated Checkout Modal",
+      "description": "Comprehensive multi-step simulated checkout (Address picker, Delivery instructions like 'Leave at gate', Payment mode: UPI/GPay, Credit Card, COD), order summary, and real-time 4-step order tracker animation (Order Confirmed -> Packed -> Rider Assigned -> Out for Delivery).",
+      "testid": "checkout-dialog"
+    },
+    {
+      "name": "Blip AI Chat Widget",
+      "description": "Floating AI assistant widget with quick prompt suggestions ('Suggest healthy 10-min breakfast ingredients', 'Find snacks under ₹100', 'Recipe for Paneer Butter Masala'), interactive product recommendations directly clickable to cart, and chat history.",
+      "testid": "blip-ai-widget"
+    },
+    {
+      "name": "Dark/Light Theme Switcher",
+      "description": "Seamless theme toggle button in header and footer switching cleanly between crisp white and deep obsidian night theme.",
+      "testid": "theme-toggle"
+    }
+  ],
+  "image_urls": {
+    "hero_delivery": "https://images.unsplash.com/photo-1793078309091-25e32f512d37?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "categories": {
+      "fresh_farm": "https://images.unsplash.com/photo-1542838132-92c53300491e?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "fruits": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "electronics": "https://images.unsplash.com/photo-1515940175183-6798529cb860?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "headphones": "https://images.unsplash.com/photo-1546435770-a3e426bf472b?crop=entropy&cs=srgb&fm=jpg&q=85"
+    },
+    "products": [
+      {
+        "id": "p1",
+        "name": "Organic Alphonso Mangoes (6 pcs)",
+        "category": "Fresh Produce",
+        "price": 399,
+        "originalPrice": 499,
+        "rating": 4.9,
+        "deliveryTime": "12 mins",
+        "weight": "1 kg",
+        "image": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "badge": "Bestseller"
+      },
+      {
+        "id": "p2",
+        "name": "Farm Fresh Avocado & Greens Basket",
+        "category": "Fresh Produce",
+        "price": 249,
+        "originalPrice": 299,
+        "rating": 4.8,
+        "deliveryTime": "10 mins",
+        "weight": "500 g",
+        "image": "https://images.unsplash.com/photo-1542838132-92c53300491e?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "badge": "Organic"
+      },
+      {
+        "id": "p3",
+        "name": "Sony Wireless Noise Cancelling Headphones",
+        "category": "Tech & Electronics",
+        "price": 4999,
+        "originalPrice": 6999,
+        "rating": 4.9,
+        "deliveryTime": "15 mins",
+        "weight": "1 unit",
+        "image": "https://images.unsplash.com/photo-1546435770-a3e426bf472b?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "badge": "Hot Deal"
+      },
+      {
+        "id": "p4",
+        "name": "Minimalist Smart Gadget Dock & Stand",
+        "category": "Tech & Electronics",
+        "price": 1299,
+        "originalPrice": 1799,
+        "rating": 4.7,
+        "deliveryTime": "14 mins",
+        "weight": "1 unit",
+        "image": "https://images.unsplash.com/photo-1515940175183-6798529cb860?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "badge": "Trending"
+      },
+      {
+        "id": "p5",
+        "name": "Artisanal Bakery & Gourmet Snack Box",
+        "category": "Munchies & Bakery",
+        "price": 349,
+        "originalPrice": 450,
+        "rating": 4.8,
+        "deliveryTime": "11 mins",
+        "weight": "400 g",
+        "image": "https://images.unsplash.com/photo-1579113800032-c38bd7635818?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "badge": "Chef Special"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Ensure all components use standard .js extension (not .tsx).",
+    "Strictly follow INR (₹) currency formatting for prices.",
+    "Ensure clear data-testid attributes on every interactive element (buttons, tabs, inputs, cart item buttons, checkout steps, modal triggers).",
+    "Cart state should be maintained in React state or localStorage (cleared on fresh page reload or reset option as requested).",
+    "The header must never be fully transparent; use backdrop-blur with subtle white/black opacity border.",
+    "Blip AI Assistant float widget should be accessible site-wide with prompt chips and automated quick response capability.",
+    "Implement simulated checkout with real-time progress steps: Cart -> Address -> Payment -> Order Tracker."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition (e.g., transition: all). Exclude transforms from universal transitions.",
+    "You MUST NOT center align the app container (no .App { text-align: center; }).",
+    "Always use modern button styles like pill-shaped or sharp button with hover interactions.",
+    "NEVER use AI assistant emoji characters like 🤖🧠💭💡🔮 for icons — use Lucide-react SVG icons instead.",
+    "Every interaction needs micro-animations: hover states, scale on press, entrance animations via Framer Motion."
+  ]
+}
