@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { useShop } from "@/context/ShopContext";
 import ProductCard from "@/components/ProductCard";
 import { SectionHead } from "@/components/Categories";
+import { Parallax } from "@/components/Motion";
 
 const COPY = {
   trending: { eyebrow: "Trending near you", title: "What your neighbours are ordering" },
@@ -22,7 +23,7 @@ export default function ProductRail({ kind }) {
         } />
         {featured ? (
           <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-            {list.slice(0, 8).map((p) => <ProductCard key={p.id} p={p} />)}
+            {list.slice(0, 8).map((p, i) => <Parallax key={p.id} speed={10 + (i % 4) * 8}><ProductCard p={p} /></Parallax>)}
           </div>
         ) : (
           <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4">

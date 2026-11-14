@@ -2,16 +2,29 @@ import { useState } from "react";
 import { useTheme } from "next-themes";
 import { MapPin, ChevronDown, Search, ShoppingBag, Sun, Moon, Zap, Check } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Link, NavLink, useLocation as useRoute } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useShop, LOCATIONS } from "@/context/ShopContext";
 
 export const Logo = () => (
-  <a href="#top" data-testid="logo-link" className="flex items-center gap-2 shrink-0">
+  <Link to="/" data-testid="logo-link" className="flex items-center gap-2 shrink-0">
     <span className="grid h-9 w-9 place-items-center rounded-xl bg-electric text-white shadow-electric">
       <Zap className="h-5 w-5" fill="currentColor" />
     </span>
     <span className="font-display text-xl font-extrabold tracking-tight">blipout</span>
-  </a>
+  </Link>
+);
+
+const NAV = [["/", "Home"], ["/shop", "Shop"], ["/deals", "Deals"]];
+const Nav = ({ className = "", prefix }) => (
+  <nav className={`items-center gap-1 rounded-full bg-secondary/80 p-1 ${className}`}>
+    {NAV.map(([to, label]) => (
+      <NavLink key={to} to={to} end data-testid={`${prefix}-${label.toLowerCase()}`}
+        className={({ isActive }) => `relative rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${isActive ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+        {label}
+      </NavLink>
+    ))}
+  </nav>
 );
 
 const ThemeToggle = () => {
@@ -27,11 +40,12 @@ const ThemeToggle = () => {
 
 const SearchBox = ({ testid, className = "" }) => {
   const { search, setSearch, goShop } = useShop();
+  const { pathname } = useRoute();
   return (
     <label className={`flex items-center gap-2 rounded-full border bg-secondary/70 px-4 h-11 focus-within:ring-2 focus-within:ring-primary/40 transition-shadow ${className}`}>
       <Search className="h-4 w-4 text-muted-foreground" />
       <input data-testid={testid} value={search} placeholder='Search "mangoes", "earbuds"...'
-        onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === "Enter" && goShop()}
+        onChange={(e) => { setSearch(e.target.value); if (pathname !== "/shop") goShop(); }} onKeyDown={(e) => e.key === "Enter" && goShop()}
         className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
     </label>
   );
@@ -44,6 +58,7 @@ export default function Header() {
     <header data-testid="header-nav" className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <Logo />
+        <Nav className="ml-2 hidden xl:flex" prefix="nav" />
         <button data-testid="location-selector-btn" onClick={() => setOpen(true)}
           className="ml-1 flex min-w-0 flex-col items-start rounded-xl px-2 py-1 text-left hover:bg-accent transition-colors">
           <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-primary">
@@ -73,6 +88,7 @@ export default function Header() {
         </div>
       </div>
       <div className="px-4 pb-3 md:hidden"><SearchBox testid="mobile-search-input" /></div>
+      <div className="flex justify-center px-4 pb-3 xl:hidden"><Nav className="flex" prefix="mnav" /></div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent data-testid="location-selector-modal" className="rounded-3xl sm:max-w-md">

@@ -1,15 +1,16 @@
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import { Parallax } from "@/components/Motion";
 import { useShop } from "@/context/ShopContext";
 
 export const SectionHead = ({ eyebrow, title, action }) => (
-  <div className="mb-8 flex items-end justify-between gap-4">
+  <Parallax speed={24} className="mb-8 flex items-end justify-between gap-4">
     <div>
       <div className="text-xs font-bold uppercase tracking-[0.2em] text-primary">{eyebrow}</div>
       <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">{title}</h2>
     </div>
     {action}
-  </div>
+  </Parallax>
 );
 
 export default function Categories() {
@@ -19,7 +20,8 @@ export default function Categories() {
       <SectionHead eyebrow="Shop by category" title="Everything, around the corner" />
       <div className="grid grid-cols-3 gap-3 sm:gap-5 lg:grid-cols-6">
         {categories.map((c, i) => (
-          <motion.button key={c.id} data-testid={`category-tile-${c.id}`} onClick={() => goShop(c.id)}
+          <Parallax key={c.id} speed={[18, 40, 26, 48, 22, 36][i % 6]}>
+          <motion.button data-testid={`category-tile-${c.id}`} onClick={() => goShop(c.id)}
             initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}
             whileHover={{ y: -4 }} className="group text-left">
             <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border bg-secondary">
@@ -31,6 +33,7 @@ export default function Categories() {
               </div>
             </div>
           </motion.button>
+          </Parallax>
         ))}
       </div>
     </section>

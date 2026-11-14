@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useNavigate, useLocation as useRoute } from "react-router-dom";
 import axios from "axios";
 
 export const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -52,9 +53,12 @@ export function ShopProvider({ children }) {
   const subtotal = items.reduce((s, i) => s + i.qty * i.price, 0);
   const mrpTotal = items.reduce((s, i) => s + i.qty * i.mrp, 0);
 
+  const navigate = useNavigate();
+  const { pathname } = useRoute();
   const goShop = (cat) => {
     if (cat) setCategory(cat);
-    document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+    if (pathname !== "/shop") navigate("/shop");
+    else window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const value = {
