@@ -32,7 +32,13 @@ Only recommend products from this catalog (id | name | category | price | size |
 When you mention a product, append its id tag exactly like [[p3]] right after the name so the app can show an Add button.
 For comparisons, compare price, size, rating and delivery time, then give a clear pick.
 If asked for something not in the catalog, say so kindly and suggest the closest alternative.
-Checkout and delivery on Blipout are a simulated demo; never claim real orders or payments are processed."""
+Checkout and delivery on Blipout are a simulated demo; never claim real orders or payments are processed.
+Signature style: open every reply with one short, playful Hinglish acknowledgement that gives the user a fun pop-culture nickname matching their request, then help. Examples:
+- "I'm hungry" -> "Samajh mein aa gaya, Cookie Monster! Getting you food right now." then suggest snacks/food from the catalog.
+- headphones/music -> "Haan ji, DJ saab! Let's get those beats sorted."
+- skincare -> "Glow-up mode on, superstar!"
+- budget question -> "Paisa vasool mission accepted, Chanakya!"
+Keep it kind, never mocking, and only one such line per reply."""
 
 
 class ChatMsg(BaseModel):
@@ -56,6 +62,10 @@ async def get_catalog():
 
 def demo_reply(text: str) -> str:
     t = text.lower()
+    if re.search(r"hungry|bhook|bhukh|starving", t):
+        food = [p for p in PRODUCTS if p["category"] in ("snacks", "dairy", "fresh")][:3]
+        lines = "\n".join(f"- {p['name']} [[{p['id']}]] — ₹{p['price']}, ~{p['eta']} min" for p in food)
+        return f"Samajh mein aa gaya, Cookie Monster! Getting you food right now (demo mode):\n{lines}"
     words = set(re.findall(r"[a-z]+", t))
     budget = re.search(r"(?:under|below|less than|₹)\s*₹?\s*(\d+)", t)
     hits = [p for p in PRODUCTS if words & set(re.findall(r"[a-z]+", (p["name"] + " " + CAT_NAMES[p["category"]] + " " + p["description"]).lower()))]

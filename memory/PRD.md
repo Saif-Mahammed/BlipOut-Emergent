@@ -18,3 +18,4 @@ Premium responsive hyperlocal e-commerce prototype (INR, India) with Blip AI sho
 - P2: wishlist, chat history persistence
 
 - Jun 2026: Instrument Serif italic accents, Hinglish copy + Hinglish-flavoured Blip AI, custom round cursor (dot + trailing ring), 'How it works' parallax section, new footer with parallax CTA, link columns, wordmark
+- Jun 2026: Dark mode default (storageKey blipout-theme), scroll progress bar, Blip AI playful nickname openers (e.g. hungry -> 'Samajh mein aa gaya, Cookie Monster!'), 'I'm hungry!' prompt chip

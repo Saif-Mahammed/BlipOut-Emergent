@@ -10,6 +10,7 @@ import CheckoutDialog from "@/components/CheckoutDialog";
 import BlipAI from "@/components/BlipAI";
 import Footer from "@/components/Footer";
 import CursorGlow from "@/components/CursorGlow";
+import { ScrollProgress } from "@/components/Motion";
 import Home from "@/pages/Home";
 import Shop from "@/pages/Shop";
 import Deals from "@/pages/Deals";
@@ -22,11 +23,12 @@ const ScrollTop = () => {
 
 function App() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="blipout-theme">
       <BrowserRouter>
         <ShopProvider>
           <ScrollTop />
           <div className="relative min-h-screen">
+            <ScrollProgress />
             <CursorGlow />
             <Header />
             <main className="relative pb-16 sm:pb-0">
