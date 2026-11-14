@@ -1,0 +1,17 @@
+# Blipout — PRD
+## Problem
+Premium responsive hyperlocal e-commerce prototype (INR, India) with Blip AI shopping assistant, light/dark themes, simulated checkout/delivery. Keep simple & low cost.
+
+## Architecture
+- Backend FastAPI: `/api/catalog` (static catalog in catalog.py), `/api/chat` SSE streaming via emergentintegrations Gemini 3 Flash (EMERGENT_LLM_KEY); demo mode keyword replies if key missing. No DB needed.
+- Frontend React + Tailwind + framer-motion + shadcn; ShopContext holds cart (in memory, clears on refresh by user choice), location, filters.
+
+## Implemented (Jun 2026)
+- Header (location selector, search, theme toggle, cart badge), hero, categories, trending rail, featured grid, catalog with search/category/sort
+- Cart drawer with bill & free-delivery progress; simulated checkout + animated tracker (clearly labeled)
+- Blip AI floating chat: streaming, prompt chips, product chips with Add, live/demo indicator
+- Tested: 100% backend & frontend (iteration_1)
+
+## Backlog
+- P1: product detail quick view, saved addresses
+- P2: wishlist, chat history persistence

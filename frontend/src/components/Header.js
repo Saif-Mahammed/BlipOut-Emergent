@@ -63,7 +63,7 @@ export default function Header() {
             <span className="hidden sm:inline">Cart</span>
             <AnimatePresence>
               {count > 0 && (
-                <motion.span key={count} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} data-testid="cart-count-badge"
+                <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} data-testid="cart-count-badge"
                   className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white">
                   {count}
                 </motion.span>

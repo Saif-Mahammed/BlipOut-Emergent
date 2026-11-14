@@ -75,7 +75,11 @@ export default function BlipAI() {
       </AnimatePresence>
       <AnimatePresence>
         {chatOpen && (
-          <motion.div data-testid="blip-ai-widget" initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 30, scale: 0.96 }}
+          <motion.div key="backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setChatOpen(false)}
+            data-testid="blip-ai-backdrop" className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm sm:hidden" />
+        )}
+        {chatOpen && (
+          <motion.div key="panel" data-testid="blip-ai-widget" initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 30, scale: 0.96 }}
             transition={{ type: "spring", damping: 26, stiffness: 300 }}
             className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col overflow-hidden rounded-t-3xl border bg-card shadow-2xl sm:inset-x-auto sm:bottom-5 sm:right-5 sm:h-[620px] sm:w-[400px] sm:rounded-3xl">
             <div className="flex items-center gap-3 border-b bg-gradient-to-r from-primary/10 to-transparent p-4">

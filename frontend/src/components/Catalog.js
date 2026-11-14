@@ -44,7 +44,7 @@ export default function Catalog() {
         </Select>
       </div>
       <div data-testid="catalog-result-count" className="mb-4 text-sm text-muted-foreground">
-        {list.length} products{search && <> for "<b className="text-foreground">{search}</b>"</>}
+        {list.length} {list.length === 1 ? "product" : "products"}{search && <> for "<b className="text-foreground">{search}</b>"</>}
       </div>
       {list.length ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
