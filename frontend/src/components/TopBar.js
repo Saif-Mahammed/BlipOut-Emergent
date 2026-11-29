@@ -2,7 +2,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { MapPin, Search, ShoppingBag, Wallet, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useShop } from "@/context/ShopContext";
-import { useAuth, ROLE_HOME } from "@/context/AuthContext";
+import { useAuth, navLinksFor } from "@/context/AuthContext";
 import { inr } from "@/lib/normalize";
 
 export const Logo = () => (
@@ -12,25 +12,8 @@ export const Logo = () => (
   </Link>
 );
 
-const ROLES = [["customer", "Customer"], ["store_owner", "Store"], ["admin", "Admin"]];
-
-export const RoleSwitcher = ({ className = "" }) => {
-  const { role, setPreviewRole } = useAuth();
-  const nav = useNavigate();
-  return (
-    <div data-testid="role-switcher" className={`items-center rounded-full border border-slate-200 bg-slate-100 p-0.5 ${className}`}>
-      {ROLES.map(([r, l]) => (
-        <button key={r} data-testid={`role-${r}`} onClick={() => { setPreviewRole(r); nav(ROLE_HOME[r]); }}
-          className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${role === r ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
-          {l}
-        </button>
-      ))}
-    </div>
-  );
-};
-
 const AccountMenu = () => {
-  const { isAuthed, user, signOut } = useAuth();
+  const { isAuthed, user, role, signOut } = useAuth();
   const nav = useNavigate();
   if (!isAuthed)
     return <Link to="/login" data-testid="header-login-link" className="hidden h-10 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 transition-colors md:inline-flex">Sign in</Link>;
@@ -45,6 +28,8 @@ const AccountMenu = () => {
         <DropdownMenuLabel className="truncate text-xs font-normal text-slate-500">{label}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem data-testid="menu-orders" onClick={() => nav("/orders")}>Orders</DropdownMenuItem>
+        {(role === "store_owner" || role === "admin") && <DropdownMenuItem data-testid="menu-store-console" onClick={() => nav("/store")}>Store Console</DropdownMenuItem>}
+        {role === "admin" && <DropdownMenuItem data-testid="menu-admin" onClick={() => nav("/admin")}>Admin</DropdownMenuItem>}
         <DropdownMenuItem data-testid="menu-account" onClick={() => nav("/account")}>Account</DropdownMenuItem>
         <DropdownMenuItem data-testid="menu-signout" onClick={() => { signOut(); nav("/"); }} className="text-rose-600">Sign out</DropdownMenuItem>
       </DropdownMenuContent>
@@ -54,7 +39,7 @@ const AccountMenu = () => {
 
 export default function TopBar() {
   const { location, setLocationOpen, search, setSearch, count, total, setCartOpen, wallet, setTopupOpen } = useShop();
-  const { isAuthed } = useAuth();
+  const { isAuthed, role } = useAuth();
   const nav = useNavigate();
   return (
     <header data-testid="top-bar" className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
@@ -71,8 +56,8 @@ export default function TopBar() {
         </button>
 
         <nav className="ml-2 hidden items-center gap-1 lg:flex">
-          {[["/", "Shop"], ["/orders", "Orders"]].map(([to, l]) => (
-            <NavLink key={to} to={to} end data-testid={`nav-${l.toLowerCase()}`}
+          {navLinksFor(role).map(([to, l]) => (
+            <NavLink key={to} to={to} end data-testid={`nav-${l.toLowerCase().replace(/\s+/g, "-")}`}
               className={({ isActive }) => `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${isActive ? "bg-slate-100 text-slate-900" : "text-slate-500 hover:text-slate-900"}`}>{l}</NavLink>
           ))}
         </nav>
@@ -84,7 +69,6 @@ export default function TopBar() {
         </label>
 
         <div className="ml-auto flex items-center gap-2">
-          <RoleSwitcher className="hidden xl:flex" />
           {isAuthed && (
             <button data-testid="wallet-badge" onClick={() => setTopupOpen(true)}
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 hover:border-slate-300 transition-colors">
@@ -106,7 +90,6 @@ export default function TopBar() {
             className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" />
         </label>
       </div>
-      <div className="no-scrollbar flex justify-center overflow-x-auto px-4 pb-2 xl:hidden"><RoleSwitcher className="flex" /></div>
     </header>
   );
 }

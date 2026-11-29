@@ -3,7 +3,7 @@ import axios from "axios";
 export const API_BASE = process.env.REACT_APP_API_BASE_URL || "https://api.blipout.tech";
 export const TOKEN_KEY = "blipout_token";
 
-const http = axios.create({ baseURL: API_BASE, timeout: 15000 });
+const http = axios.create({ baseURL: API_BASE, timeout: 10000 });
 http.interceptors.request.use((cfg) => {
   const t = localStorage.getItem(TOKEN_KEY);
   if (t) cfg.headers.Authorization = `Bearer ${t}`;

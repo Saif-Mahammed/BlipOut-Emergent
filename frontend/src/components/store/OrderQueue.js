@@ -60,7 +60,7 @@ const OrderCard = ({ o, onChanged }) => {
           {kind === "delivery" && o.status === "out_for_delivery" && o.lat != null && (
             <a data-testid={`maps-link-${o.id}`} target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`}
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 text-sm font-semibold text-slate-900 hover:bg-slate-200">
-              <Navigation className="h-4 w-4" />Open in Google Maps
+              <Navigation className="h-4 w-4" />Open Customer Location in Google Maps
             </a>
           )}
           {needsProof && (

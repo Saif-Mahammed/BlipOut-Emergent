@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapPin } from "lucide-react";
+import { MapPin, Wifi, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useShop } from "@/context/ShopContext";
 import { api, asList, errorMessage } from "@/lib/api";
@@ -52,7 +52,7 @@ export default function Home() {
   const hasLoc = location?.lat != null;
 
   const stores = useFetch(() => api.stores({ lat: location.lat, lng: location.lng }).then((d) => asList(d, "stores").map(toStore)), [location?.lat, location?.lng], hasLoc);
-  const products = useFetch(() => api.products({ storeId: storeId || undefined, q: q || undefined }).then((d) => asList(d, "products").map(toProduct)), [storeId, q], hasLoc);
+  const products = useFetch(() => api.products({ storeId: storeId || undefined, q: q || undefined }).then((d) => asList(d, "products").map(toProduct)), [storeId, q], hasLoc && stores.data?.length > 0);
 
   const storeMap = useMemo(() => Object.fromEntries((stores.data || []).map((s) => [s.id, s])), [stores.data]);
   const nearby = useMemo(() => (products.data || []).filter((p) => storeId || !p.storeId || !stores.data || storeMap[p.storeId]), [products.data, storeId, stores.data, storeMap]);
@@ -64,8 +64,8 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-7xl px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16">
       <div className="max-w-2xl">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">Local stores,<br className="sm:hidden" /> delivered fast.</h1>
-        <p className="mt-3 text-sm text-slate-500 sm:text-base">Shop groceries and essentials from stores within 10 km of you.</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">Discover local stores around you.</h1>
+        <p className="mt-3 text-sm text-slate-500 sm:text-base">Browse nearby neighborhood shops, check live availability, and get instant directions—or order for pickup and delivery.</p>
       </div>
 
       {!hasLoc ? (
@@ -83,18 +83,22 @@ export default function Home() {
         <>
           <Section title="Stores near you" meta={stores.data && `${stores.data.length} within 10 km`}>
             {stores.loading ? (
-              <div className="flex gap-4 overflow-hidden">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[230px] w-64 shrink-0 rounded-2xl bg-slate-200/70 sm:w-72" />)}</div>
-            ) : stores.error ? (
-              <ErrorState testid="stores-error" message={stores.error} onRetry={stores.retry} />
-            ) : !stores.data.length ? (
-              <EmptyState testid="stores-empty" title="No stores in your area yet" text="We're expanding quickly. Try a different location." />
+              <div className="flex gap-4 overflow-hidden">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[300px] w-72 shrink-0 rounded-2xl bg-slate-200/70 sm:w-80" />)}</div>
+            ) : stores.error || !stores.data?.length ? (
+              <div data-testid="stores-offline" className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
+                <span className="relative grid h-10 w-10 place-items-center rounded-full bg-slate-100"><Wifi className="h-5 w-5 text-slate-500" /></span>
+                <p className="mt-4 text-sm font-semibold text-slate-900">Connecting to BlipOut stores...</p>
+                <p className="mt-1 max-w-sm text-sm text-slate-500">{stores.error ? "We couldn't reach nearby stores right now." : "No stores are listed around this location yet."}</p>
+                <Btn data-testid="stores-retry-btn" onClick={stores.retry} className="mt-5 h-10"><RefreshCw className="h-4 w-4" />Retry</Btn>
+              </div>
             ) : (
               <div data-testid="store-list" className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-                {stores.data.map((s) => <StoreCard key={s.id} s={s} active={storeId === s.id} onClick={() => setStoreId(storeId === s.id ? null : s.id)} />)}
+                {stores.data.map((s) => <StoreCard key={s.id} s={s} active={storeId === s.id} onBrowse={() => setStoreId(storeId === s.id ? null : s.id)} />)}
               </div>
             )}
           </Section>
 
+          {stores.data?.length > 0 && (
           <Section title={storeId ? storeMap[storeId]?.name || "Products" : q ? `Results for “${q}”` : "Products"} meta={products.data && `${visible.length} items`}>
             {categories.length > 0 && (
               <div data-testid="category-pills" className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -114,6 +118,7 @@ export default function Home() {
               </div>
             )}
           </Section>
+          )}
         </>
       )}
     </div>

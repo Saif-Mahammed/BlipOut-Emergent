@@ -16,6 +16,8 @@ export const toStore = (s = {}) => ({
   status: (s.status ?? s.approval_status ?? "approved").toLowerCase(),
   owner: s.owner?.name ?? s.owner_name ?? s.owner?.phone ?? null,
   address: s.address?.line1 ?? s.address ?? null,
+  lat: num(s.lat ?? s.latitude ?? s.location?.lat ?? s.location?.coordinates?.[1]),
+  lng: num(s.lng ?? s.longitude ?? s.location?.lng ?? s.location?.coordinates?.[0]),
 });
 
 export const toProduct = (p = {}) => ({

@@ -1,8 +1,8 @@
 import "@/App.css";
 import { useEffect } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ShopProvider } from "@/context/ShopContext";
 import TopBar from "@/components/TopBar";
 import BottomTabs from "@/components/BottomTabs";
@@ -22,6 +22,12 @@ const ScrollTop = () => {
   return null;
 };
 
+const RoleRoute = ({ allow, children }) => {
+  const { role, loading, isAuthed } = useAuth();
+  if (isAuthed && loading) return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500">Loading…</div>;
+  return allow.includes(role) ? children : <Navigate to="/" replace />;
+};
+
 function App() {
   return (
     <BrowserRouter>
@@ -36,8 +42,8 @@ function App() {
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/account" element={<Account />} />
-                <Route path="/store" element={<StoreDashboard />} />
-                <Route path="/admin" element={<AdminConsole />} />
+                <Route path="/store" element={<RoleRoute allow={["store_owner", "admin"]}><StoreDashboard /></RoleRoute>} />
+                <Route path="/admin" element={<RoleRoute allow={["admin"]}><AdminConsole /></RoleRoute>} />
                 <Route path="*" element={<Home />} />
               </Routes>
             </main>

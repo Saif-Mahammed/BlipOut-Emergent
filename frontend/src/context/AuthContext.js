@@ -3,7 +3,12 @@ import { api, errorMessage, TOKEN_KEY } from "@/lib/api";
 import { pickUser } from "@/lib/normalize";
 
 export const ROLE_HOME = { customer: "/", store_owner: "/store", admin: "/admin" };
-const PREVIEW_KEY = "blipout_preview_role";
+export const navLinksFor = (role) => [
+  ["/", "Shop"],
+  ["/orders", "Orders"],
+  ...(role === "store_owner" || role === "admin" ? [["/store", "Store Console"]] : []),
+  ...(role === "admin" ? [["/admin", "Admin"]] : []),
+];
 const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);
 
@@ -11,7 +16,6 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(!!token);
-  const [previewRole, setPreviewRoleState] = useState(() => localStorage.getItem(PREVIEW_KEY));
   const [sessionError, setSessionError] = useState(null);
   const [tick, setTick] = useState(0);
 
@@ -37,14 +41,9 @@ export function AuthProvider({ children }) {
     setToken(t);
   };
 
-  const setPreviewRole = (r) => {
-    localStorage.setItem(PREVIEW_KEY, r);
-    setPreviewRoleState(r);
-  };
-
-  const role = previewRole || user?.role || "customer";
+  const role = user?.role || "customer";
   return (
-    <Ctx.Provider value={{ token, user, loading, role, signIn, signOut, setPreviewRole, isAuthed: !!token, sessionError, retrySession: () => setTick((t) => t + 1) }}>
+    <Ctx.Provider value={{ token, user, loading, role, signIn, signOut, isAuthed: !!token, sessionError, retrySession: () => setTick((t) => t + 1) }}>
       {children}
     </Ctx.Provider>
   );

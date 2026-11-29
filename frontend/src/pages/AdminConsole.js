@@ -24,7 +24,7 @@ export default function AdminConsole() {
         <Kpi testid="kpi-active-orders" label="Active Orders" value={d.active_orders} loading={ov.loading} />
         <Kpi testid="kpi-gmv" label="Today's GMV" value={gmv != null ? inr(gmv) : null} loading={ov.loading} />
         <Kpi testid="kpi-open-disputes" label="Open Disputes" value={d.open_disputes} loading={ov.loading} />
-        <Kpi testid="kpi-watchdog" label="Watchdog Status" loading={ov.loading}
+        <Kpi testid="kpi-watchdog" label="Watchdog Health" loading={ov.loading}
           value={watchdog ? <Badge tone={watchTone(String(watchdog))} testid="watchdog-badge">{String(watchdog)}</Badge> : null} />
       </div>
       <div className="mt-8 space-y-4">

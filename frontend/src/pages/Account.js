@@ -1,12 +1,12 @@
 import { Navigate, useNavigate } from "react-router-dom";
-import { Wallet, Package, LogOut } from "lucide-react";
+import { Wallet, Package, LogOut, Store, Shield } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useShop } from "@/context/ShopContext";
 import { inr } from "@/lib/normalize";
 import { Monogram, Btn } from "@/components/Primitives";
 
 export default function Account() {
-  const { isAuthed, loading, user, signOut } = useAuth();
+  const { isAuthed, loading, user, role, signOut } = useAuth();
   const { wallet, setTopupOpen } = useShop();
   const nav = useNavigate();
   if (!loading && !isAuthed) return <Navigate to="/login" replace />;
@@ -28,6 +28,16 @@ export default function Account() {
         <button data-testid="account-orders" onClick={() => nav("/orders")} className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-slate-50">
           <Package className="h-4 w-4 text-slate-500" /><span className="flex-1 text-sm font-medium">Orders</span>
         </button>
+        {(role === "store_owner" || role === "admin") && (
+          <button data-testid="account-store-console" onClick={() => nav("/store")} className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-slate-50">
+            <Store className="h-4 w-4 text-slate-500" /><span className="flex-1 text-sm font-medium">Store Console</span>
+          </button>
+        )}
+        {role === "admin" && (
+          <button data-testid="account-admin" onClick={() => nav("/admin")} className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-slate-50">
+            <Shield className="h-4 w-4 text-slate-500" /><span className="flex-1 text-sm font-medium">Admin</span>
+          </button>
+        )}
       </div>
       <Btn data-testid="account-signout" variant="secondary" onClick={() => { signOut(); nav("/"); }} className="mt-4 w-full"><LogOut className="h-4 w-4" />Sign out</Btn>
     </div>
