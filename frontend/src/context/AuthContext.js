@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, TOKEN_KEY } from "@/lib/api";
+import { api, errorMessage, TOKEN_KEY } from "@/lib/api";
 import { pickUser } from "@/lib/normalize";
 
 export const ROLE_HOME = { customer: "/", store_owner: "/store", admin: "/admin" };
@@ -12,6 +12,8 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(!!token);
   const [previewRole, setPreviewRoleState] = useState(() => localStorage.getItem(PREVIEW_KEY));
+  const [sessionError, setSessionError] = useState(null);
+  const [tick, setTick] = useState(0);
 
   const signOut = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
@@ -22,11 +24,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!token) { setLoading(false); return; }
     setLoading(true);
+    setSessionError(null);
     api.session()
       .then((d) => setUser(pickUser(d)))
-      .catch((e) => { if (e.response?.status === 401) signOut(); })
+      .catch((e) => { if (e.response?.status === 401) signOut(); else setSessionError(errorMessage(e)); })
       .finally(() => setLoading(false));
-  }, [token, signOut]);
+  }, [token, signOut, tick]);
 
   const signIn = (t, u) => {
     localStorage.setItem(TOKEN_KEY, t);
@@ -41,7 +44,7 @@ export function AuthProvider({ children }) {
 
   const role = previewRole || user?.role || "customer";
   return (
-    <Ctx.Provider value={{ token, user, loading, role, signIn, signOut, setPreviewRole, isAuthed: !!token }}>
+    <Ctx.Provider value={{ token, user, loading, role, signIn, signOut, setPreviewRole, isAuthed: !!token, sessionError, retrySession: () => setTick((t) => t + 1) }}>
       {children}
     </Ctx.Provider>
   );

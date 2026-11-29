@@ -14,7 +14,7 @@ const LABEL = { confirmed: "Confirmed", preparing: "Preparing", ready_for_pickup
 
 export const Tracker = ({ order }) => {
   const steps = order.fulfillment === "pickup" ? PICKUP : DELIVERY;
-  const idx = steps.indexOf(order.status);
+  const idx = ["pending", "placed", "new"].includes(order.status) ? 0 : steps.indexOf(order.status);
   if (order.status === "cancelled") return <p data-testid="tracker-cancelled" className="rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-700">This order was cancelled.</p>;
   return (
     <ol data-testid="order-tracker" className="relative space-y-0">

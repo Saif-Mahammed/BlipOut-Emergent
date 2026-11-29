@@ -11,6 +11,8 @@ Frontend-only, slate/grey, mobile-first hyperlocal commerce client for the user'
 - /account, /store, /driver, /admin placeholders; mobile bottom tabs
 - Tested iteration_4: 100% (graceful states only; real data/payments untestable until server is live)
 
+- Nov 2026: Store Owner dashboard (/store: open & delivery switches, KPIs, order queue with proof upload & Maps link, catalog manager, settlements & returns) and Admin console (/admin: KPIs, live order monitor + drawer, store approvals, disputes with refund/wallet credit). Driver role removed. Per-store checkout rule (delivery toggle or locked pickup, ₹0 fee). Tested iteration_5 with mocked API.
+
 ## Backlog
 - P0: user's server live + CORS; Google Maps browser key; MSG91 widget default country India
 - P1: store owner, driver, admin dashboards

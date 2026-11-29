@@ -14,3 +14,15 @@ All calls: `Authorization: Bearer <token>`. Responses may be wrapped in `{data: 
 - GET /api/wallet → `{balance}`; POST /api/wallet/topup `{amount}` → Razorpay order (or updated balance)
 - POST /api/disputes `{order_id, reason, description, refund_requested}`
 - CORS must allow the frontend origin.
+
+## Added for Store & Admin (Nov 2026)
+- Checkout payload now also has `groups:[{store_id, fulfillment_type, delivery_fee:0, items:[{product_id, quantity}]}]`; top-level `fulfillment_type` is the shared value or "mixed"; stores need `delivery_enabled`, `pickup_enabled`
+- Store owner's session user must include `store_id`
+- PATCH /api/stores/:id `{is_open}` / `{delivery_enabled, pickup_enabled:true}`
+- GET /api/orders?storeId= ; PATCH /api/orders/:id/status `{status}` ; POST /api/orders/:id/proof multipart field `photo`
+- PATCH /api/products/:id `{in_stock}` or `{price, mrp}` ; POST /api/products `{name, price, mrp, unit, category, image_url, in_stock, store_id}`
+- GET /api/stores/:id/settlements (NOT in your list) → `[{id, amount, status, period, order_count}]`
+- GET /api/disputes?storeId= (NOT in your list)
+- GET /api/admin/overview → `{active_orders, gmv_today, open_disputes, watchdog_status}`
+- GET /api/admin/stores ; PATCH /api/admin/stores/:id `{status:"approved"|"suspended"}`
+- GET /api/admin/disputes (NOT in your list) ; POST /api/admin/disputes/:id/resolve `{resolution:"razorpay_refund"|"wallet_credit", amount}`

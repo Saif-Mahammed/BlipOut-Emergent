@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { api, asList, errorMessage } from "@/lib/api";
 import { toStore, toOrder, inr, isToday } from "@/lib/normalize";
 import useLoad from "@/lib/useLoad";
-import { Shell, Kpi, Toggle, SubTabs } from "@/components/Dash";
+import { Shell, Kpi, Toggle, SubTabs, ListSkeleton } from "@/components/Dash";
 import { EmptyState, ErrorState } from "@/components/Primitives";
 import { FulfillmentBadge } from "@/components/Cards";
 import OrderQueue from "@/components/store/OrderQueue";
@@ -14,7 +14,7 @@ import Settlements from "@/components/store/Settlements";
 const FINAL = ["delivered", "picked_up", "cancelled"];
 
 export default function StoreDashboard() {
-  const { user } = useAuth();
+  const { user, loading: authLoading, sessionError, retrySession } = useAuth();
   const storeId = user?.store_id ?? user?.storeId ?? user?.store?.id ?? user?.store?._id ?? null;
   const store = useLoad(() => api.store(storeId).then((d) => toStore(d.store || d)), [storeId], !!storeId);
   const orders = useLoad(() => api.storeOrders(storeId).then((d) => asList(d, "orders").map(toOrder)), [storeId], !!storeId, 20000);
@@ -42,7 +42,11 @@ export default function StoreDashboard() {
         </div>
       )}>
       {!storeId ? (
-        <div className="mt-8"><EmptyState testid="no-store" title="No store linked to this account" text="Sign in with a store owner account to manage your store." /></div>
+        <div className="mt-8">
+          {authLoading ? <ListSkeleton rows={2} />
+            : sessionError ? <ErrorState testid="session-error" message={sessionError} onRetry={retrySession} />
+            : <EmptyState testid="no-store" title="No store linked to this account" text="Sign in with a store owner account to manage your store." />}
+        </div>
       ) : (
         <>
           {store.error && <div className="mt-6"><ErrorState testid="store-error" message={store.error} onRetry={store.reload} /></div>}

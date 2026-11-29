@@ -1,0 +1,32 @@
+{
+  "summary": "Frontend-only Playwright test of the customer checkout rules, the Store Owner dashboard (/store) and the Admin console (/admin). The real API is down, so every response was mocked with page.route('https://api.blipout.tech/**'). All requested flows pass, and the request bodies match the spec. Without mocks, /admin shows error states with a working retry and nothing crashes. /store without mocks shows a 'No store linked' empty state, not an error, because the session request fails. No horizontal overflow at 390px. No page errors. One mobile layout issue was found in the admin Store Approvals rows.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "StoreDashboard (no session / API down)", "issue": "When GET /api/session fails (network or 5xx), user stays null, so storeId is null. The page then shows the 'No store linked to this account' empty state instead of an error with a retry. This message is misleading during an outage.", "selector": "[data-testid=no-store]", "priority": "MEDIUM"},
+      {"component": "OrderParts Tracker (delivery)", "issue": "The DELIVERY steps include 'ready_for_pickup' (confirmed > preparing > ready_for_pickup > out_for_delivery > delivered). The store queue goes straight from preparing to out_for_delivery, so this step is always skipped. The admin and dispute drawers show a 'Ready for pickup' step on delivery orders. Statuses such as pending/placed/new are counted as 'new' by the queue, but the tracker does not know them, so no step is highlighted.", "selector": "[data-testid=order-tracker]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin > Store Approvals (mobile 390px)", "issues": ["The Approve and Suspend buttons stay on the same row as the store info. This squeezes it: the name is cut to 'Fresh ...' and the 'Delivery & Pickup' badge wraps onto 3 lines. Fix: put the button group on its own full-width row on mobile (e.g. w-full sm:w-auto on the button wrapper)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "StoreDashboard: tell 'session failed' apart from 'no store_id'. Show an ErrorState with retry when the session request fails (expose an error flag from AuthContext).",
+    "Remove 'ready_for_pickup' from the DELIVERY tracker steps. Map pending/placed/new to the 'confirmed' step.",
+    "Mobile Store Approvals row: move the action buttons onto their own row so the name and badge are not squeezed."
+  ],
+  "critical_code_review_comments": [
+    "/store and /admin have no role guard. Any signed-in user, or anyone using the preview role switcher, can open them. The backend must enforce roles, and the client could show a 'not authorized' state when session.role does not match.",
+    "The 'Gross Sales' and 'Today's Orders' KPIs are computed on the client from GET /api/orders?storeId. They will be wrong if the API paginates. Prefer a server-side summary when one is available.",
+    "Proof upload sends multipart field 'photo'. Check this field name against the real API contract.",
+    "Dev builds call some GETs twice (products and disputes). This is caused by React.StrictMode only and is harmless."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "~95% (all requested flows pass; 1 medium UX gap, 1 minor tracker bug, 1 mobile layout issue)"},
+  "seed_data_creation": "None. All data was mocked in Playwright and nothing was added to app code.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Mock approach: page.route('https://api.blipout.tech/**') and fulfill with CORS headers. Set localStorage blipout_token='t' and blipout_location. Verified: (1) Cart: s1 has delivery/pickup toggles and s2 is locked to pickup; fees show ₹0. The POST /api/orders body has groups[0].fulfillment_type='delivery', groups[1]='pickup', payment_method 'wallet', and it then redirects to /orders. (2) /store: KPIs are 4 / ₹420 / 3. The open and delivery switches send PATCH /api/stores/s1 {is_open:false} and {delivery_enabled:false,pickup_enabled:true}. The queue tabs filter correctly. advance-o1 sends status 'preparing' and advance-o2 (pickup) sends 'ready_for_pickup'. The maps-link href is correct. advance-o3 is disabled until a proof file is set, then POST /proof (multipart) and PATCH 'delivered' are sent. Catalog: the stock toggle sends {in_stock:false}, price save sends {price:28,mrp:35}, and add product POSTs with store_id 's1'. Settlements: payouts and returns panels render. (3) /admin: the KPIs and the 'healthy' watchdog badge render. The kind and status filters work. A row click opens order-drawer. Approve and suspend send PATCH /api/admin/stores/:id {status}. The dispute drawer shows the complaint 'No milk'. The resolve endpoint receives resolution 'razorpay_refund' and then 'wallet_credit', each with amount 30. Without mocks, the admin errors appear after about 15s (the axios timeout) and retry works. The role switcher shows only Customer/Store/Admin."
+}

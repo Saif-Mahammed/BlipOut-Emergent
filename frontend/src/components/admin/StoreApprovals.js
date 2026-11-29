@@ -32,9 +32,9 @@ export default function StoreApprovals() {
                     {s.owner && <span className="text-xs text-slate-500">{s.owner}</span>}
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <Btn data-testid={`approve-store-${s.id}`} disabled={s.status === "approved"} onClick={() => set(s, "approved")} className="h-9 px-4">Approve</Btn>
-                  <Btn data-testid={`suspend-store-${s.id}`} variant="secondary" disabled={s.status === "suspended"} onClick={() => set(s, "suspended")} className="h-9 px-4">Suspend</Btn>
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <Btn data-testid={`approve-store-${s.id}`} disabled={s.status === "approved"} onClick={() => set(s, "approved")} className="h-9 flex-1 px-4 sm:flex-none">Approve</Btn>
+                  <Btn data-testid={`suspend-store-${s.id}`} variant="secondary" disabled={s.status === "suspended"} onClick={() => set(s, "suspended")} className="h-9 flex-1 px-4 sm:flex-none">Suspend</Btn>
                 </div>
               </li>
             ))}
