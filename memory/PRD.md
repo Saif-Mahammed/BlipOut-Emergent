@@ -1,21 +1,18 @@
-# Blipout — PRD
-## Problem
-Premium responsive hyperlocal e-commerce prototype (INR, India) with Blip AI shopping assistant, light/dark themes, simulated checkout/delivery. Keep simple & low cost.
+# BlipOut — PRD
+## Current scope (Nov 2026 redesign)
+Frontend-only, slate/grey, mobile-first hyperlocal commerce client for the user's own API (`REACT_APP_API_BASE_URL`, default https://api.blipout.tech — currently not reachable). No fake data. Old Blipout demo (orange theme, demo catalog, Blip AI chat) removed from the UI; the old FastAPI backend in /app/backend is unused by the new UI.
 
-## Architecture
-- Backend FastAPI: `/api/catalog` (static catalog in catalog.py), `/api/chat` SSE streaming via emergentintegrations Gemini 3 Flash (EMERGENT_LLM_KEY); demo mode keyword replies if key missing. No DB needed.
-- Frontend React + Tailwind + framer-motion + shadcn; ShopContext holds cart (in memory, clears on refresh by user choice), location, filters.
-
-## Implemented (Jun 2026)
-- Header (location selector, search, theme toggle, cart badge), hero, categories, trending rail, featured grid, catalog with search/category/sort
-- Cart drawer with bill & free-delivery progress; simulated checkout + animated tracker (clearly labeled)
-- Blip AI floating chat: streaming, prompt chips, product chips with Add, live/demo indicator
-- Tested: 100% backend & frontend (iteration_1)
-- Jun 2026: Warm orange/golden theme, Bricolage Grotesque + Instrument Sans fonts, cursor glow, parallax everywhere, promo banner, refined cards, multi-page (/, /shop, /deals) — tested iteration_2 100%
+## Implemented
+- `src/lib/api.js` centralised client (Bearer JWT), `normalize.js` field mapping, loading skeletons, error/empty states, toasts
+- /login: MSG91 OTP widget → POST verify-widget-otp → role redirect; role-switcher pill (preview only)
+- / : location picker (Google Places when REACT_APP_GOOGLE_MAPS_KEY set, else current location), 10 km radius preview, stores row, category pills, product grid with steppers
+- Store-grouped cart drawer: delivery/pickup, Pay with Razorpay (create-order → checkout → verify → order), Pay with Wallet, ₹100/200/500 top-up
+- /orders: list + live 5-step tracker (15s polling), static map, proof photo viewer, rating modal, report-issue/refund drawer
+- /account, /store, /driver, /admin placeholders; mobile bottom tabs
+- Tested iteration_4: 100% (graceful states only; real data/payments untestable until server is live)
 
 ## Backlog
-- P1: product detail quick view, saved addresses
-- P2: wishlist, chat history persistence
-
-- Jun 2026: Instrument Serif italic accents, Hinglish copy + Hinglish-flavoured Blip AI, custom round cursor (dot + trailing ring), 'How it works' parallax section, new footer with parallax CTA, link columns, wordmark
-- Jun 2026: Dark mode default (storageKey blipout-theme), scroll progress bar, Blip AI playful nickname openers (e.g. hungry -> 'Samajh mein aa gaya, Cookie Monster!'), 'I'm hungry!' prompt chip
+- P0: user's server live + CORS; Google Maps browser key; MSG91 widget default country India
+- P1: store owner, driver, admin dashboards
+- P2: bring Blip AI back on real products
+See API_CONTRACT.md.

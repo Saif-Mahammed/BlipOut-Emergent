@@ -85,7 +85,7 @@ export default function CartDrawer() {
           <SheetDescription className="text-slate-500">{groups.length ? `${groups.length} ${groups.length === 1 ? "store" : "stores"}` : "No items yet"}</SheetDescription>
         </SheetHeader>
         {!groups.length ? (
-          <div className="flex flex-1 items-center p-5"><EmptyState testid="cart-empty" title="Your cart is empty" text="Add products from stores near you." /></div>
+          <div className="flex flex-1 flex-col justify-center p-5"><EmptyState testid="cart-empty" title="Your cart is empty" text="Add products from stores near you." /></div>
         ) : (
           <>
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
