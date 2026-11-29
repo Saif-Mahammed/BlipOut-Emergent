@@ -8,8 +8,9 @@ import { api, errorMessage } from "@/lib/api";
 import { staticMap } from "@/lib/maps";
 import { Btn } from "@/components/Primitives";
 
-const STEP_OF = { pending: 0, placed: 0, new: 0, confirmed: 0, preparing: 1, ready_for_pickup: 2, out_for_delivery: 2, delivered: 3, picked_up: 3 };
+const STEP_OF = { pending: 0, placed: 0, new: 0, confirmed: 1, preparing: 2, ready_for_pickup: 2, out_for_delivery: 2, delivered: 3, picked_up: 3 };
 const SUBTEXT = {
+  confirmed: "The store has your order",
   preparing: "The store is packing your items",
   ready_for_pickup: "Ready at the counter",
   out_for_delivery: "On the way to you",
@@ -30,7 +31,7 @@ export const Tracker = ({ order }) => {
       {steps.map(([k, label], i) => {
         const done = i < idx || (i === idx && i === 3);
         const current = i === idx && i !== 3;
-        const sub = i === 2 && current ? SUBTEXT[order.status] : i === 1 && idx === 1 ? SUBTEXT.preparing : null;
+        const sub = current ? SUBTEXT[order.status] : null;
         return (
           <li key={k} data-testid={`tracker-step-${k}`} className="relative flex gap-3.5 pb-6 last:pb-0">
             {i < steps.length - 1 && <span className={`absolute left-[11px] top-6 h-[calc(100%-12px)] w-0.5 rounded-full transition-colors duration-500 ${i < idx ? "bg-slate-900" : "bg-slate-200"}`} />}

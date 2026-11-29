@@ -94,7 +94,7 @@ export default function Orders() {
                     <span className="truncate text-sm font-semibold text-slate-900">{o.storeName || `Order #${o.code}`}</span>
                     <StatusBadge status={o.status} />
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">{when(o.createdAt)} · {o.items.length} items · <span className="tabular-nums">{inr(o.total)}</span></p>
+                  <p className="mt-1 text-xs text-slate-500">{[when(o.createdAt), `${o.items.length} ${o.items.length === 1 ? "item" : "items"}`, inr(o.total)].filter(Boolean).join(" · ")}</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </button>

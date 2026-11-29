@@ -15,6 +15,8 @@ Frontend-only, slate/grey, mobile-first hyperlocal commerce client for the user'
 
 - Nov 2026: Public role switcher removed; nav and routes gated by session user.role (/store: store_owner|admin, /admin: admin only, else redirect /); discovery-first hero; store cards with km away, open badge, fulfillment badge, Get Directions + Browse Store; offline 'Connecting to BlipOut stores...' state. Tested iteration_6 100%.
 
+- Nov 2026: Visual/UX polish — card shadows, Open Now live dot, amber pickup-only badge, gradient store covers + monogram, quick/category filter strip, bottom-sheet location picker (GPS + OSM/Google search), 3-slide onboarding, custom MSG91 OTP sheet (+91, OTP boxes, resend timer, profile step stored locally), sticky cart bar, 4-step order timeline + Navigate to Store. Tested iteration_7.
+
 ## Backlog
 - P0: user's server live + CORS; Google Maps browser key; MSG91 widget default country India
 - P1: store owner, driver, admin dashboards
