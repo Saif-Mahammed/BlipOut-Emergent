@@ -5,6 +5,7 @@ import { useShop } from "@/context/ShopContext";
 import { api, asList, errorMessage } from "@/lib/api";
 import { toStore, toProduct } from "@/lib/normalize";
 import { StoreCard, ProductCard } from "@/components/Cards";
+import StoreMap from "@/components/StoreMap";
 import { Btn, EmptyState, ErrorState } from "@/components/Primitives";
 
 const useDebounced = (v, ms = 300) => {
@@ -67,6 +68,8 @@ export default function Home() {
   const [storeId, setStoreId] = useState(null);
   const [category, setCategory] = useState("all");
   const [quick, setQuick] = useState("all");
+  const [view, setView] = useState("list");
+  const center = useMemo(() => (location?.lat != null ? { lat: location.lat, lng: location.lng } : null), [location?.lat, location?.lng]);
   const hasLoc = location?.lat != null;
 
   const stores = useFetch(() => api.stores({ lat: location.lat, lng: location.lng }).then((d) => asList(d, "stores").map(toStore)), [location?.lat, location?.lng], hasLoc);
@@ -106,7 +109,13 @@ export default function Home() {
         </div>
       ) : (
         <>
-          <Section title="Stores near you" meta={stores.data && `${shownStores.length} within 10 km`}>
+          <Section title="Stores near you" meta={stores.data?.length > 0 && (
+            <span className="inline-flex rounded-full bg-slate-100 p-0.5">
+              {["list", "map"].map((v) => (
+                <button key={v} data-testid={`view-${v}`} onClick={() => setView(v)} className={`h-7 rounded-full px-3 text-xs font-semibold capitalize transition-colors ${view === v ? "bg-white text-slate-900 shadow-card" : "text-slate-500"}`}>{v}</button>
+              ))}
+            </span>
+          )}>
             {stores.loading ? (
               <div className="flex gap-4 overflow-hidden">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[300px] w-72 shrink-0 rounded-2xl bg-slate-200/70 sm:w-80" />)}</div>
             ) : stores.error || !stores.data?.length ? (
@@ -118,6 +127,8 @@ export default function Home() {
               </div>
             ) : !shownStores.length ? (
               <EmptyState testid="stores-filter-empty" title="No stores match these filters" action={<button data-testid="clear-filters-btn" onClick={() => { setQuick("all"); setCategory("all"); }} className="mt-4 text-sm font-semibold text-slate-900 underline-offset-4 hover:underline">Clear filters</button>} />
+            ) : view === "map" ? (
+              <StoreMap center={center} stores={shownStores} onBrowse={(id) => { setStoreId(id); setView("list"); }} />
             ) : (
               <div data-testid="store-list" className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-3 pt-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
                 {shownStores.map((s) => <StoreCard key={s.id} s={s} active={storeId === s.id} onBrowse={() => setStoreId(storeId === s.id ? null : s.id)} />)}

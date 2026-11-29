@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
+import LangSwitch from "@/components/LangSwitch";
 import { ArrowRight, MapPin, Navigation, ShoppingBag, Store, Bike, Search, Footprints, Radio } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -10,7 +11,7 @@ const Nav = () => {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-[#FAF7F2]/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-        <Link to="/" data-testid="landing-logo" className="flex items-center gap-2">
+        <Link to="/" data-testid="landing-logo" className="notranslate flex items-center gap-2">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-slate-900 font-display text-lg font-bold text-indigo-300">b</span>
           <span className="font-display text-xl font-semibold tracking-tight text-slate-900">BlipOut</span>
         </Link>
@@ -19,7 +20,8 @@ const Nav = () => {
           <a href="#sellers" className="hover:text-slate-900">For shops & thelas</a>
           <Link to="/shop" className="hover:text-slate-900">Explore stores</Link>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <LangSwitch />
           {isAuthed ? (
             <Link to="/shop" data-testid="landing-open-app" className="inline-flex h-10 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800">Open BlipOut</Link>
           ) : (
@@ -57,10 +59,10 @@ const HeroVisual = () => (
     <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
       <span className="relative grid h-12 w-12 place-items-center rounded-full bg-slate-900 text-white ring-8 ring-white shadow-card-hover"><MapPin className="h-5 w-5" /></span>
     </div>
-    <Pin className="left-[14%] top-[22%]" label="Shop" />
-    <Pin className="right-[10%] top-[30%]" label="Thela · Live Spot" tone="gold" live />
-    <Pin className="bottom-[20%] left-[20%]" label="Pickup" />
-    <Pin className="bottom-[14%] right-[16%]" label="Delivery" />
+    <Pin className="float-a left-[14%] top-[22%]" label="Shop" />
+    <Pin className="float-b right-[10%] top-[30%]" label="Thela · Live Spot" tone="gold" live />
+    <Pin className="float-b bottom-[20%] left-[20%]" label="Pickup" />
+    <Pin className="float-a bottom-[14%] right-[16%]" label="Delivery" />
     <span className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white">Within 10 km of you</span>
   </div>
 );
@@ -77,19 +79,38 @@ const STEPS = [
   [Bike, "Pay direct", "Pay the shop directly with UPI or card via Razorpay. No middleman markup."],
 ];
 
+const WORDS = ["Mana veedhi, mana shops", "Dhaggara lo ne undi", "Ippude open", "Thela ekkada undo choodandi", "Raandi, konnandi", "Chala fresh, chala close"];
+
+const Marquee = () => (
+  <div data-testid="landing-marquee" className="relative overflow-hidden border-y border-slate-900 bg-slate-900 py-4 text-white">
+    <div className="marquee flex w-max gap-10 whitespace-nowrap font-display text-lg font-medium">
+      {[0, 1].map((k) => (
+        <div key={k} aria-hidden={k === 1} className="flex gap-10">
+          {WORDS.map((w) => <span key={w} className="flex items-center gap-10">{w}<span className="h-1.5 w-1.5 rounded-full bg-indigo-400" /></span>)}
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 export default function Landing() {
+  const { scrollY } = useScroll();
+  const mapY = useTransform(scrollY, [0, 700], [0, -70]);
+  const textY = useTransform(scrollY, [0, 700], [0, 40]);
+  const blobY = useTransform(scrollY, [0, 700], [0, 160]);
   return (
     <div data-testid="page-landing" className="min-h-screen bg-[#FAF7F2] text-slate-700">
       <Nav />
       <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-indigo-300/20 blur-3xl" />
+        <motion.div style={{ y: blobY }} className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-indigo-300/25 blur-3xl" />
+        <motion.div style={{ y: textY }} className="pointer-events-none absolute -left-32 top-1/2 h-72 w-72 rounded-full bg-emerald-200/25 blur-3xl" />
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8 lg:pb-28 lg:pt-20">
           <motion.div {...fade}>
             <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-card">
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />Hyperlocal, the way your street works
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /><span className="font-semibold text-indigo-700">Mana veedhi</span> · hyperlocal, the way your street works
             </span>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.02] text-slate-900 sm:text-5xl lg:text-6xl">
-              Your neighbourhood, <em className="font-medium italic text-indigo-600">in stock</em> and one tap away.
+              Your neighbourhood, <span className="bg-gradient-to-r from-indigo-600 to-indigo-400 bg-clip-text text-transparent">in stock</span> and one tap away.
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
               Find the kirana, chemist, bakery and the thela on the corner. See who's open, walk right over, or order for pickup and delivery.
@@ -103,13 +124,15 @@ export default function Landing() {
               </Link>
             </div>
           </motion.div>
-          <motion.div {...fade} transition={{ ...fade.transition, delay: 0.1 }}><HeroVisual /></motion.div>
+          <motion.div {...fade} transition={{ ...fade.transition, delay: 0.1 }} style={{ y: mapY }}><HeroVisual /></motion.div>
         </div>
       </section>
 
+      <Marquee />
+
       <section id="sellers" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <motion.div {...fade} className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">One app, three ways in</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">Andariki · one app, three ways in</p>
           <h2 className="mt-3 text-3xl font-semibold leading-tight text-slate-900 sm:text-4xl">Built for the people who keep a street alive.</h2>
         </motion.div>
         <div className="mt-12 grid gap-4 md:grid-cols-3">
@@ -150,7 +173,7 @@ export default function Landing() {
           <div className="relative grid items-center gap-10 lg:grid-cols-[1.3fr_1fr]">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">For thelas & street carts</p>
-              <h2 className="mt-3 text-3xl font-semibold leading-tight sm:text-5xl">Your cart moves. <em className="font-medium italic text-indigo-300">Your customers follow.</em></h2>
+              <h2 className="mt-3 text-3xl font-semibold leading-tight sm:text-5xl">Your cart moves. <span className="text-indigo-300">Your customers follow.</span></h2>
               <p className="mt-5 max-w-lg text-slate-300">Parked somewhere new today? One tap pins your live GPS spot, and buyers nearby get walking directions straight to you.</p>
               <Link to="/login?mode=signup&as=thela" data-testid="thela-cta" className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-indigo-400 px-6 text-sm font-semibold text-slate-900 hover:bg-indigo-300">
                 Put my thela on the map <ArrowRight className="h-4 w-4" />
@@ -167,7 +190,7 @@ export default function Landing() {
 
       <footer className="border-t border-slate-200">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2">
+          <div className="notranslate flex items-center gap-2">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-900 font-display font-bold text-indigo-300">b</span>
             <span className="font-display text-lg font-semibold text-slate-900">BlipOut</span>
           </div>

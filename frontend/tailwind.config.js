@@ -15,7 +15,7 @@ module.exports = {
         sm: 'calc(var(--radius) - 4px)'
       },
       fontFamily: {
-        display: ['Fraunces', 'Georgia', 'serif'],
+        display: ['Outfit', 'Figtree', 'sans-serif'],
       },
       colors: {
         slate: { 50: '#FAF7F2', 100: '#F3EEE6', 200: '#E7E0D5', 300: '#D4CABB', 400: '#A89C8B', 500: '#7D7263', 600: '#5E5549', 700: '#463F36', 800: '#2E2924', 900: '#1C1915', 950: '#110F0C' },

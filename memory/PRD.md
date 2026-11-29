@@ -19,6 +19,8 @@ Frontend-only, slate/grey, mobile-first hyperlocal commerce client for the user'
 
 - Nov 2026: Landing page at / (shop moved to /shop), warm cream/ink/marigold palette + Fraunces/Figtree, Sign in/Sign up tabs, 3-way signup (Customer/Shop/Thela) creating store via POST /api/stores {vendor_type}, Shop vs Thela · Live Spot badges, Shops/Thelas filters, thela GPS pin on /store. Tested iteration_8.
 
+- Nov 2026: Outfit headings (softer), landing parallax + floating pins + Tenglish marquee, translate switch (Google Translate widget: en/te/hi/ta/kn/ur), /shop List/Map view (Google Maps if key, radar fallback), customer name saved via PATCH /api/profile (new endpoint, falls back locally).
+
 ## Backlog
 - P0: user's server live + CORS; Google Maps browser key; MSG91 widget default country India
 - P1: store owner, driver, admin dashboards

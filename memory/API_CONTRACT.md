@@ -26,3 +26,6 @@ All calls: `Authorization: Bearer <token>`. Responses may be wrapped in `{data: 
 - GET /api/admin/overview → `{active_orders, gmv_today, open_disputes, watchdog_status}`
 - GET /api/admin/stores ; PATCH /api/admin/stores/:id `{status:"approved"|"suspended"}`
 - GET /api/admin/disputes (NOT in your list) ; POST /api/admin/disputes/:id/resolve `{resolution:"razorpay_refund"|"wallet_credit", amount}`
+
+- PATCH /api/profile `{name, role:"customer"}` (NEW — needed to save customer names)
+- POST /api/stores `{name, vendor_type:"shop"|"thela", owner_name, pickup_enabled, delivery_enabled, lat?, lng?, location_updated_at?}`; stores should return `vendor_type`, `lat`, `lng`

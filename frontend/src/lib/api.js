@@ -41,6 +41,7 @@ export const api = {
   wallet: () => data(http.get("/api/wallet")),
   topupWallet: (body) => data(http.post("/api/wallet/topup", body)),
   createDispute: (body) => data(http.post("/api/disputes", body)),
+  updateProfile: (body) => data(http.patch("/api/profile", body)),
   createStore: (body) => data(http.post("/api/stores", body)),
   updateStore: (id, body) => data(http.patch(`/api/stores/${id}`, body)),
   storeOrders: (storeId) => data(http.get("/api/orders", { params: { storeId } })),

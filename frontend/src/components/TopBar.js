@@ -4,9 +4,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useShop } from "@/context/ShopContext";
 import { useAuth, navLinksFor } from "@/context/AuthContext";
 import { inr } from "@/lib/normalize";
+import LangSwitch from "@/components/LangSwitch";
 
 export const Logo = () => (
-  <Link to="/shop" data-testid="logo-link" className="flex shrink-0 items-center gap-2">
+  <Link to="/shop" data-testid="logo-link" className="notranslate flex shrink-0 items-center gap-2">
     <span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-900 font-display text-base font-bold text-indigo-300">b</span>
     <span className="hidden font-display text-lg font-semibold tracking-tight text-slate-900 sm:inline">BlipOut</span>
   </Link>
@@ -85,6 +86,7 @@ export default function TopBar() {
             <ShoppingBag className="h-4 w-4" />
             {count > 0 ? <span data-testid="cart-count" className="tabular-nums">{count} · {inr(total)}</span> : <span className="hidden sm:inline">Cart</span>}
           </button>
+          <LangSwitch />
           <AccountMenu />
         </div>
       </div>

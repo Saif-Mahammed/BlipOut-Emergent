@@ -56,7 +56,7 @@ export const StoreCard = ({ s, active, onBrowse }) => {
       className={`group flex w-72 shrink-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover sm:w-80 ${active ? "border-slate-900" : "border-slate-200"}`}>
       <div className="relative">
         <Img src={s.image} name={s.name} className="aspect-[16/9] w-full" fallback={<StoreCover s={s} />} />
-        <span className="absolute -bottom-6 left-4 grid h-12 w-12 place-items-center rounded-xl border-[3px] border-white bg-slate-900 text-sm font-bold tracking-tight text-white shadow-card">{initials(s.name)}</span>
+        <span className="notranslate absolute -bottom-6 left-4 grid h-12 w-12 place-items-center rounded-xl border-[3px] border-white bg-slate-900 text-sm font-bold tracking-tight text-white shadow-card">{initials(s.name)}</span>
         <span className="absolute right-3 top-3"><OpenBadge open={s.isOpen} testid={`store-open-${s.id}`} /></span>
       </div>
       <div className="flex flex-1 flex-col p-4 pt-8">

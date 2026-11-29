@@ -11,6 +11,7 @@ import TopupModal from "@/components/TopupModal";
 import LocationPicker from "@/components/LocationPicker";
 import CartBar from "@/components/CartBar";
 import Onboarding from "@/components/Onboarding";
+import { useTranslateWidget } from "@/components/LangSwitch";
 import Home from "@/pages/Home";
 import Landing from "@/pages/Landing";
 import Orders from "@/pages/Orders";
@@ -34,6 +35,7 @@ const RoleRoute = ({ allow, children }) => {
 };
 
 function App() {
+  useTranslateWidget();
   return (
     <BrowserRouter>
       <AuthProvider>
@@ -59,6 +61,7 @@ function App() {
             <CartDrawer />
             <TopupModal />
             <LocationPicker />
+            <div id="gt-el" className="hidden" />
             <Toaster position="top-center" theme="light" toastOptions={{ className: "rounded-xl border-slate-200" }} />
           </div>
         </ShopProvider>

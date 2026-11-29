@@ -210,7 +210,13 @@ export default function Login() {
 
   const finishProfile = async ({ name, storeName, spot }) => {
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, role }));
-    if (role === "customer") { toast.success(`Welcome, ${name.split(" ")[0]}`); return go(pending.current); }
+    if (role === "customer") {
+      setBusy(true);
+      await api.updateProfile({ name, role: "customer" }).catch(() => toast("Saved on this device — we'll sync your name later"));
+      setBusy(false);
+      toast.success(`Welcome, ${name.split(" ")[0]}`);
+      return go({ ...pending.current, name });
+    }
     setBusy(true);
     try {
       await api.createStore({ name: storeName, vendor_type: role, owner_name: name, pickup_enabled: true, delivery_enabled: false, ...(spot && { lat: spot.lat, lng: spot.lng, location_updated_at: new Date().toISOString() }) });
