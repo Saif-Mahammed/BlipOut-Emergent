@@ -1,0 +1,36 @@
+{
+  "summary": "Frontend-only test of the new landing page, the /shop vendor badges and filters, the Sign in / Sign up tabs, the signup role and details steps for a thela, the existing-user sign-in, the ThelaPin card on /store and the header auth links. Every API call to api.blipout.tech was mocked with page.route. The MSG91 otp-provider.js was replaced with a stub that defines initSendOTP, sendOtp and verifyOtp. Geolocation permission was granted in the browser context. All 6 requested features passed. No bugs blocked any flow.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/store dashboard and store cards", "issues": ["normalize.js defaults deliveryEnabled to true when the API omits delivery_enabled. A store GET without that field shows the 'Delivery & Pickup' badge and the Home Delivery toggle as ON. This can be wrong for a thela just created with delivery_enabled:false if the backend does not echo the field back."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: change the deliveryEnabled fallback in lib/normalize.js from true to false, or confirm the backend always returns delivery_enabled.",
+    "Optional: if a customer picks the role step in signup mode, the name is only saved to localStorage and not to the backend. Consider a profile PATCH if the API supports one."
+  ],
+  "critical_code_review_comments": [
+    "Login.js hardcodes fallback values for the MSG91 widget ID and tokenAuth (`|| '366b...'`, `|| '5127...'`). Config should come only from env.",
+    "After POST /api/stores, Login calls retrySession() and then goes to /store right away. If the backend's /api/session does not yet return role store_owner (for example, the role is cached in the JWT), RoleRoute will redirect the new seller to '/'. I could not check this against the real API.",
+    "hero-seller-btn and landing-signup link to /login?mode=signup without `as`, so the role step starts with nothing selected. That is fine and the Continue button is disabled until a role is picked."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% (6/6 features)"},
+  "verified": [
+    "Landing '/': page-landing, landing-signin, landing-signup, hero-explore-btn (goes to /shop), hero-seller-btn, and landing-role-cta-shop/thela with hrefs /login?mode=signup&as=shop and &as=thela. No TopBar or BottomTabs on the landing page. Fonts Fraunces and Figtree are applied. At 390px wide, scrollWidth is 390, so there is no horizontal overflow.",
+    "/shop: store-vendor-t1 shows 'Thela · Live Spot' and store-vendor-s2 shows 'Shop'. quick-thelas shows only t1, quick-shops only s2, quick-delivery only s2, quick-all both.",
+    "/login tabs: 'Welcome back' changes to 'Create your BlipOut account' and the URL ?mode updates.",
+    "Signup with ?mode=signup&as=thela: after OTP the role step opens with thela preselected. profile-submit stays disabled until name, thela name and GPS pin are all filled. The POST /api/stores body was {name, vendor_type:'thela', owner_name, pickup_enabled:true, delivery_enabled:false, lat, lng, location_updated_at}, then the app went to /store and thela-pin-card was visible.",
+    "Sign in with an existing user who has a name and no is_new_user goes straight to /shop with no role step.",
+    "/store with a thela store: thela-pin-card is visible. thela-pin-btn sent PATCH /api/stores/s1 {lat:28.61, lng:77.21, location_updated_at}, the card text changed to 'Pinned … · view on map' and a toast appeared. With vendor_type shop the card is hidden and the badge says 'Shop'.",
+    "Header on /shop: at 1920px both header-login-link and header-signup-link are visible. At 390px only header-signup-link is visible."
+  ],
+  "seed_data_creation": "None. All data was mocked in the browser.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Mock **/api.blipout.tech/** with page.route. Mock MSG91 by routing **/verify.msg91.com/** to a JS stub that defines window.initSendOTP, which in turn sets window.sendOtp/verifyOtp/retryOtp. This is more reliable than overriding after load. OTP length is 4, so type it with the keyboard after auth-verify-btn appears. Grant geolocation with context.grant_permissions(['geolocation'], origin=BASE) plus set_geolocation. localStorage keys: blipout_onboarded, blipout_location, blipout_token."
+}

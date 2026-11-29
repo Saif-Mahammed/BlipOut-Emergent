@@ -11,7 +11,7 @@ export const toStore = (s = {}) => ({
   rating: num(s.rating ?? s.avg_rating),
   distance: num(s.distance_km ?? s.distance),
   isOpen: s.is_open ?? s.open ?? s.isOpen ?? true,
-  deliveryEnabled: s.delivery_enabled ?? s.deliveryEnabled ?? true,
+  deliveryEnabled: s.delivery_enabled ?? s.deliveryEnabled ?? (s.vendor_type ?? s.vendorType) !== "thela",
   pickupEnabled: s.pickup_enabled ?? true,
   vendorType: (s.vendor_type ?? s.vendorType ?? "shop").toLowerCase(),
   locationUpdatedAt: s.location_updated_at ?? null,

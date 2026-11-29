@@ -17,6 +17,8 @@ Frontend-only, slate/grey, mobile-first hyperlocal commerce client for the user'
 
 - Nov 2026: Visual/UX polish — card shadows, Open Now live dot, amber pickup-only badge, gradient store covers + monogram, quick/category filter strip, bottom-sheet location picker (GPS + OSM/Google search), 3-slide onboarding, custom MSG91 OTP sheet (+91, OTP boxes, resend timer, profile step stored locally), sticky cart bar, 4-step order timeline + Navigate to Store. Tested iteration_7.
 
+- Nov 2026: Landing page at / (shop moved to /shop), warm cream/ink/marigold palette + Fraunces/Figtree, Sign in/Sign up tabs, 3-way signup (Customer/Shop/Thela) creating store via POST /api/stores {vendor_type}, Shop vs Thela · Live Spot badges, Shops/Thelas filters, thela GPS pin on /store. Tested iteration_8.
+
 ## Backlog
 - P0: user's server live + CORS; Google Maps browser key; MSG91 widget default country India
 - P1: store owner, driver, admin dashboards
