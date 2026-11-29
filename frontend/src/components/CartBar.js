@@ -4,7 +4,7 @@ import { ArrowRight, ShoppingBag } from "lucide-react";
 import { useShop } from "@/context/ShopContext";
 import { inr } from "@/lib/normalize";
 
-const HIDDEN = ["/login", "/store", "/admin"];
+const HIDDEN = ["/", "/login", "/store", "/admin"];
 
 export default function CartBar() {
   const { count, total, cartOpen, setCartOpen } = useShop();

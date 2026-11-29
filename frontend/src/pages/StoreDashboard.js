@@ -6,7 +6,8 @@ import { toStore, toOrder, inr, isToday } from "@/lib/normalize";
 import useLoad from "@/lib/useLoad";
 import { Shell, Kpi, Toggle, SubTabs, ListSkeleton } from "@/components/Dash";
 import { EmptyState, ErrorState } from "@/components/Primitives";
-import { FulfillmentBadge } from "@/components/Cards";
+import { FulfillmentBadge, VendorBadge } from "@/components/Cards";
+import ThelaPin from "@/components/store/ThelaPin";
 import OrderQueue from "@/components/store/OrderQueue";
 import CatalogManager from "@/components/store/CatalogManager";
 import Settlements from "@/components/store/Settlements";
@@ -34,7 +35,7 @@ export default function StoreDashboard() {
   const active = list.filter((o) => !FINAL.includes(o.status)).length;
 
   return (
-    <Shell testid="page-store" title={s?.name || "Store dashboard"} subtitle={s ? <FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid="store-mode-badge" /> : "Manage orders, catalog and payouts."}
+    <Shell testid="page-store" title={s?.name || "Store dashboard"} subtitle={s ? <span className="flex flex-wrap gap-1.5"><VendorBadge type={s.vendorType} testid="store-vendor-badge" /><FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid="store-mode-badge" /></span> : "Manage orders, catalog and payouts."}
       actions={s && (
         <div className="flex flex-wrap gap-2">
           <Toggle testid="store-open-switch" label={s.isOpen ? "Store Open" : "Store Closed"} checked={s.isOpen} onChange={(v) => patchStore({ is_open: v })} />
@@ -50,6 +51,7 @@ export default function StoreDashboard() {
       ) : (
         <>
           {store.error && <div className="mt-6"><ErrorState testid="store-error" message={store.error} onRetry={store.reload} /></div>}
+          {s?.vendorType === "thela" && <ThelaPin storeId={storeId} store={s} onPinned={(lat, lng) => store.setData((x) => ({ ...x, lat, lng, locationUpdatedAt: new Date().toISOString() }))} />}
           <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Kpi testid="kpi-today-orders" label="Today's Orders" value={orders.data ? today.length : null} loading={orders.loading} />
             <Kpi testid="kpi-gross-sales" label="Gross Sales" value={orders.data ? inr(gross) : null} loading={orders.loading} hint="Today" />

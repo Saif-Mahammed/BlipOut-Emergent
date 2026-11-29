@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Wifi, RefreshCw, LayoutGrid, Clock, Bike, Store as StoreIcon, ShoppingBasket, Cross, Croissant, Apple, Package } from "lucide-react";
+import { MapPin, Wifi, RefreshCw, LayoutGrid, Clock, Bike, Store as StoreIcon, ShoppingBasket, Cross, Croissant, Apple, Package, Radio, ShoppingBag } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useShop } from "@/context/ShopContext";
 import { api, asList, errorMessage } from "@/lib/api";
@@ -35,10 +35,12 @@ const Chip = ({ active, onClick, children, testid, icon: Icon }) => (
 );
 
 const QUICK = [
-  ["all", "All Nearby", LayoutGrid, () => true],
+  ["all", "All", LayoutGrid, () => true],
+  ["shops", "Shops", StoreIcon, (s) => s.vendorType !== "thela"],
+  ["thelas", "Thelas", Radio, (s) => s.vendorType === "thela"],
   ["open", "Open Now", Clock, (s) => s.isOpen],
-  ["delivery", "Home Delivery", Bike, (s) => s.deliveryEnabled],
-  ["pickup", "Store Pickup", StoreIcon, (s) => s.pickupEnabled !== false],
+  ["delivery", "Delivery", Bike, (s) => s.deliveryEnabled],
+  ["pickup", "Pickup", ShoppingBag, (s) => s.pickupEnabled !== false],
 ];
 const CATS = [
   ["groceries", "Groceries", ShoppingBasket, ["grocer", "kirana", "supermarket"]],

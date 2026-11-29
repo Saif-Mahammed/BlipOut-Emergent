@@ -10,6 +10,13 @@ export const FulfillmentBadge = ({ deliveryEnabled, testid }) => (
   </Badge>
 );
 
+export const VendorBadge = ({ type, testid }) =>
+  type === "thela" ? (
+    <span data-testid={testid} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-indigo-300"><LiveDot color="bg-indigo-400" />Thela · Live Spot</span>
+  ) : (
+    <span data-testid={testid} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200"><StoreIcon className="h-3 w-3" />Shop</span>
+  );
+
 export const OpenBadge = ({ open, testid }) => (
   <span data-testid={testid} className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${open ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-rose-50 text-rose-700 ring-rose-600/20"}`}>
     {open ? <LiveDot /> : <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />}
@@ -59,7 +66,10 @@ export const StoreCard = ({ s, active, onBrowse }) => {
           {s.eta != null && <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{s.eta} min</span>}
           {s.rating != null && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-slate-900 text-slate-900" />{s.rating.toFixed(1)}</span>}
         </div>
-        <div className="mt-3"><FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid={`store-fulfillment-${s.id}`} /></div>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <VendorBadge type={s.vendorType} testid={`store-vendor-${s.id}`} />
+          <FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid={`store-fulfillment-${s.id}`} />
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {hasCoords ? (
             <a data-testid={`store-directions-${s.id}`} href={directionsUrl(s.lat, s.lng)} target="_blank" rel="noreferrer"

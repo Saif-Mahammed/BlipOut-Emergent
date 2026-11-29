@@ -2,9 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { api, errorMessage, TOKEN_KEY } from "@/lib/api";
 import { pickUser } from "@/lib/normalize";
 
-export const ROLE_HOME = { customer: "/", store_owner: "/store", admin: "/admin" };
+export const ROLE_HOME = { customer: "/shop", store_owner: "/store", admin: "/admin" };
 export const navLinksFor = (role) => [
-  ["/", "Shop"],
+  ["/shop", "Shop"],
   ["/orders", "Orders"],
   ...(role === "store_owner" || role === "admin" ? [["/store", "Store Console"]] : []),
   ...(role === "admin" ? [["/admin", "Admin"]] : []),

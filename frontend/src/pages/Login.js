@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, ShieldCheck, ShoppingBag, Store } from "lucide-react";
+import { ArrowLeft, ShieldCheck, ShoppingBag, Store, Radio, LocateFixed, Check } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { useAuth, ROLE_HOME } from "@/context/AuthContext";
 import { api, errorMessage, loadScript } from "@/lib/api";
@@ -27,10 +27,15 @@ const Header = ({ title, text, onBack }) => (
   </div>
 );
 
-const PhoneStep = ({ phone, setPhone, busy, onSend }) => (
+const PhoneStep = ({ phone, setPhone, busy, onSend, signup, setMode }) => (
   <>
-    <span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-900 text-base font-bold text-white">B</span>
-    <div className="mt-5"><Header title="Sign in or create account" text="Enter your mobile number. We'll text you a one-time code." /></div>
+    <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+      {[["signin", "Sign in"], ["signup", "Sign up"]].map(([k, l]) => (
+        <button key={k} data-testid={`auth-tab-${k}`} onClick={() => setMode(k)}
+          className={`h-10 rounded-lg text-sm font-semibold transition-colors ${(k === "signup") === signup ? "bg-white text-slate-900 shadow-card" : "text-slate-500 hover:text-slate-900"}`}>{l}</button>
+      ))}
+    </div>
+    <div className="mt-6"><Header title={signup ? "Create your BlipOut account" : "Welcome back"} text={signup ? "Customers, shops and thelas all start with a mobile number." : "Enter your mobile number. We'll text you a one-time code."} /></div>
     <form onSubmit={(e) => { e.preventDefault(); onSend(); }} className="mt-6 space-y-4">
       <label className="flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-card focus-within:border-slate-900 transition-colors">
         <span className="flex items-center gap-2 border-r border-slate-200 pr-3 text-sm font-semibold text-slate-900">
@@ -68,31 +73,75 @@ const OtpStep = ({ phone, otp, setOtp, busy, left, onVerify, onResend, onBack })
   </>
 );
 
-const ProfileStep = ({ onDone, busy }) => {
+const ROLE_OPTS = [
+  ["customer", "Customer", "Discover nearby stores & thelas, get directions, order pickup or delivery.", ShoppingBag],
+  ["shop", "Shop / Store", "Fixed neighborhood shop with catalog, store pickup & optional home delivery.", Store],
+  ["thela", "Thela / Street Cart", "Mobile cart or stall — pin today's live GPS spot so nearby buyers can walk right to you.", Radio],
+];
+
+const RoleStep = ({ value, onChange, onNext }) => (
+  <>
+    <Header title="How will you use BlipOut?" text="Pick one. You can always shop as a customer too." />
+    <div className="mt-6 space-y-2.5">
+      {ROLE_OPTS.map(([k, l, d, Icon]) => (
+        <button key={k} data-testid={`signup-role-${k}`} onClick={() => onChange(k)}
+          className={`flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left active:scale-[0.99] transition-[border-color,background-color,transform] ${value === k ? "border-slate-900 bg-slate-900 text-white shadow-card-hover" : "border-slate-200 bg-white text-slate-900 shadow-card hover:border-slate-300"}`}>
+          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${value === k ? "bg-indigo-400 text-slate-900" : "bg-slate-100"}`}><Icon className="h-5 w-5" /></span>
+          <span>
+            <span className="block font-semibold">{l}</span>
+            <span className={`mt-0.5 block text-xs leading-5 ${value === k ? "text-slate-300" : "text-slate-500"}`}>{d}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+    <Btn data-testid="signup-role-next" disabled={!value} onClick={onNext} className="mt-5 h-12 w-full">Continue</Btn>
+  </>
+);
+
+const inputCls = "h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 shadow-card outline-none focus:border-slate-900";
+
+const DetailsStep = ({ role, busy, onBack, onDone }) => {
   const [name, setName] = useState("");
-  const [intent, setIntent] = useState("shopper");
+  const [storeName, setStoreName] = useState("");
+  const [spot, setSpot] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const seller = role !== "customer";
+  const pin = () => {
+    if (!navigator.geolocation) return toast.error("Location isn't available on this device");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => { setSpot({ lat: coords.latitude, lng: coords.longitude }); setLocating(false); },
+      () => { setLocating(false); toast.error("Please allow location access"); },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+  const ok = name.trim() && (!seller || storeName.trim()) && (role !== "thela" || spot);
   return (
     <>
-      <Header title="Complete your profile" text="One last step. This helps stores know who they're serving." />
-      <div className="mt-6 space-y-4">
-        <input data-testid="profile-name-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name"
-          className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 shadow-card outline-none focus:border-slate-900" />
-        <div className="grid grid-cols-2 gap-2">
-          {[["shopper", "I am a Shopper", ShoppingBag], ["store", "Register My Store", Store]].map(([k, l, Icon]) => (
-            <button key={k} data-testid={`profile-intent-${k}`} onClick={() => setIntent(k)}
-              className={`flex flex-col items-start gap-3 rounded-2xl border p-4 text-left active:scale-[0.98] transition-[border-color,background-color,transform] ${intent === k ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-900 hover:border-slate-300"}`}>
-              <Icon className="h-5 w-5" /><span className="text-sm font-semibold">{l}</span>
-            </button>
-          ))}
-        </div>
-        <Btn data-testid="profile-submit-btn" disabled={!name.trim() || busy} onClick={() => onDone({ name: name.trim(), intent })} className="h-12 w-full">Continue</Btn>
+      <Header onBack={onBack} title={seller ? (role === "thela" ? "Set up your thela" : "Set up your shop") : "Complete your profile"} text={seller ? "Buyers within 10 km will find you on BlipOut." : "One last step so stores know who they're serving."} />
+      <div className="mt-6 space-y-3">
+        <input data-testid="profile-name-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className={inputCls} />
+        {seller && <input data-testid="store-name-input" value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={role === "thela" ? "Thela name, e.g. Raju's Chaat" : "Shop name"} className={inputCls} />}
+        {seller && (
+          <button data-testid="signup-pin-location" onClick={pin} disabled={locating}
+            className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors ${spot ? "border-emerald-600/30 bg-emerald-50" : "border-dashed border-slate-300 bg-white hover:border-slate-900"}`}>
+            <span className={`grid h-10 w-10 place-items-center rounded-xl ${spot ? "bg-emerald-600 text-white" : "bg-slate-900 text-white"}`}>{spot ? <Check className="h-5 w-5" /> : <LocateFixed className={`h-5 w-5 ${locating ? "animate-spin" : ""}`} />}</span>
+            <span>
+              <span className="block text-sm font-semibold text-slate-900">{spot ? "Location pinned" : locating ? "Finding you…" : role === "thela" ? "Pin today's live spot" : "Pin my shop location"}</span>
+              <span className="block text-xs text-slate-500">{spot ? `${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}` : role === "thela" ? "Required — you can update it anytime" : "Optional — helps buyers get directions"}</span>
+            </span>
+          </button>
+        )}
+        <Btn data-testid="profile-submit-btn" disabled={!ok || busy} onClick={() => onDone({ name: name.trim(), storeName: storeName.trim(), spot })} className="h-12 w-full">
+          {busy ? "Setting up…" : seller ? "Create my listing" : "Start exploring"}
+        </Btn>
       </div>
     </>
   );
 };
 
 export default function Login() {
-  const { isAuthed, role, signIn } = useAuth();
+  const { isAuthed, role: authRole, signIn, retrySession } = useAuth();
   const nav = useNavigate();
   const [step, setStep] = useState("phone");
   const [phone, setPhone] = useState("");
@@ -102,6 +151,10 @@ export default function Login() {
   const [ready, setReady] = useState(false);
   const reqId = useRef(null);
   const pending = useRef(null);
+  const [params, setParams] = useSearchParams();
+  const signup = params.get("mode") === "signup";
+  const [role, setRole] = useState(["shop", "thela", "customer"].includes(params.get("as")) ? params.get("as") : null);
+  const setMode = (m) => setParams((p) => { const n = new URLSearchParams(p); if (m === "signup") n.set("mode", "signup"); else n.delete("mode"); return n; }, { replace: true });
 
   useEffect(() => {
     loadScript("https://verify.msg91.com/otp-provider.js")
@@ -118,10 +171,10 @@ export default function Login() {
     return () => clearTimeout(t);
   }, [left]);
 
-  if (isAuthed && step !== "profile" && !busy) return <Navigate to={ROLE_HOME[role] || "/"} replace />;
+  if (isAuthed && step === "phone" && !busy) return <Navigate to={ROLE_HOME[authRole] || "/shop"} replace />;
 
   const fail = (e) => { setBusy(false); toast.error(e?.message || "Something went wrong. Please try again."); };
-  const go = (user) => nav(ROLE_HOME[user?.role] || "/", { replace: true });
+  const go = (user) => nav(ROLE_HOME[user?.role] || "/shop", { replace: true });
 
   const send = () => {
     if (!ready || !window.sendOtp) return toast.error("Secure sign-in is still loading");
@@ -145,7 +198,7 @@ export default function Login() {
         const user = pickUser(res);
         const isNew = res?.is_new_user ?? res?.isNewUser ?? res?.new_user ?? !user?.name;
         signIn(token, user);
-        if (isNew && !localStorage.getItem(PROFILE_KEY)) { pending.current = user; setStep("profile"); setBusy(false); return; }
+        if (isNew || signup) { pending.current = user; setStep("role"); setBusy(false); return; }
         toast.success("Welcome back");
         go(user);
       } catch (e) {
@@ -155,19 +208,27 @@ export default function Login() {
     }, (e) => { setOtp(""); fail(e?.message ? e : { message: "Incorrect code. Please try again." }); }, reqId.current);
   };
 
-  const finishProfile = (p) => {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
-    toast.success(p.intent === "store" ? "Thanks! We'll reach out to set up your store." : `Welcome, ${p.name.split(" ")[0]}`);
-    go(pending.current);
+  const finishProfile = async ({ name, storeName, spot }) => {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, role }));
+    if (role === "customer") { toast.success(`Welcome, ${name.split(" ")[0]}`); return go(pending.current); }
+    setBusy(true);
+    try {
+      await api.createStore({ name: storeName, vendor_type: role, owner_name: name, pickup_enabled: true, delivery_enabled: false, ...(spot && { lat: spot.lat, lng: spot.lng, location_updated_at: new Date().toISOString() }) });
+      toast.success(role === "thela" ? "Your thela is on the map" : "Your shop is listed");
+      retrySession();
+      nav("/store", { replace: true });
+    } catch (e) { toast.error(errorMessage(e)); }
+    setBusy(false);
   };
 
   return (
     <div className="min-h-[60vh]">
-      <ResponsiveSheet open onOpenChange={(v) => !v && step !== "profile" && nav("/")} dismissible={step !== "profile"} title="Sign in" testid="auth-sheet">
+      <ResponsiveSheet open onOpenChange={(v) => { if (!v && (step === "phone" || step === "otp")) nav("/"); }} dismissible={step === "phone" || step === "otp"} title="Sign in" testid="auth-sheet">
         <div data-testid="login-card">
-          {step === "phone" && <PhoneStep phone={phone} setPhone={setPhone} busy={busy || !ready} onSend={send} />}
+          {step === "phone" && <PhoneStep phone={phone} setPhone={setPhone} busy={busy || !ready} onSend={send} signup={signup} setMode={setMode} />}
           {step === "otp" && <OtpStep phone={phone} otp={otp} setOtp={setOtp} busy={busy} left={left} onVerify={verify} onResend={resend} onBack={() => setStep("phone")} />}
-          {step === "profile" && <ProfileStep onDone={finishProfile} busy={busy} />}
+          {step === "role" && <RoleStep value={role} onChange={setRole} onNext={() => setStep("details")} />}
+          {step === "details" && <DetailsStep role={role} busy={busy} onBack={() => setStep("role")} onDone={finishProfile} />}
           <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-slate-400"><ShieldCheck className="h-3.5 w-3.5" />Secured by MSG91 · We never share your number</p>
         </div>
       </ResponsiveSheet>

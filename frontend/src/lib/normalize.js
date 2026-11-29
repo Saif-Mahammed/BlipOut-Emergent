@@ -13,6 +13,8 @@ export const toStore = (s = {}) => ({
   isOpen: s.is_open ?? s.open ?? s.isOpen ?? true,
   deliveryEnabled: s.delivery_enabled ?? s.deliveryEnabled ?? true,
   pickupEnabled: s.pickup_enabled ?? true,
+  vendorType: (s.vendor_type ?? s.vendorType ?? "shop").toLowerCase(),
+  locationUpdatedAt: s.location_updated_at ?? null,
   status: (s.status ?? s.approval_status ?? "approved").toLowerCase(),
   owner: s.owner?.name ?? s.owner_name ?? s.owner?.phone ?? null,
   address: s.address?.line1 ?? s.address ?? null,

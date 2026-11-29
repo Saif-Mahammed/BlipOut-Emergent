@@ -6,9 +6,9 @@ import { useAuth, navLinksFor } from "@/context/AuthContext";
 import { inr } from "@/lib/normalize";
 
 export const Logo = () => (
-  <Link to="/" data-testid="logo-link" className="flex shrink-0 items-center gap-2">
-    <span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-900 text-[13px] font-bold tracking-tight text-white">B</span>
-    <span className="hidden text-[17px] font-semibold tracking-tight text-slate-900 sm:inline">BlipOut</span>
+  <Link to="/shop" data-testid="logo-link" className="flex shrink-0 items-center gap-2">
+    <span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-900 font-display text-base font-bold text-indigo-300">b</span>
+    <span className="hidden font-display text-lg font-semibold tracking-tight text-slate-900 sm:inline">BlipOut</span>
   </Link>
 );
 
@@ -16,7 +16,12 @@ const AccountMenu = () => {
   const { isAuthed, user, role, signOut } = useAuth();
   const nav = useNavigate();
   if (!isAuthed)
-    return <Link to="/login" data-testid="header-login-link" className="hidden h-10 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 transition-colors md:inline-flex">Sign in</Link>;
+    return (
+      <div className="flex items-center gap-1">
+        <Link to="/login" data-testid="header-login-link" className="hidden h-10 items-center rounded-xl px-3 text-sm font-semibold text-slate-900 hover:bg-slate-100 transition-colors sm:inline-flex">Sign in</Link>
+        <Link to="/login?mode=signup" data-testid="header-signup-link" className="inline-flex h-10 items-center rounded-xl border border-slate-900 px-3 text-sm font-semibold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors">Sign up</Link>
+      </div>
+    );
   const label = user?.name || user?.phone || user?.mobile || "Account";
   return (
     <DropdownMenu>
@@ -64,7 +69,7 @@ export default function TopBar() {
 
         <label className="mx-2 hidden h-10 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-slate-400 focus-within:bg-white transition-colors md:flex">
           <Search className="h-4 w-4 text-slate-400" />
-          <input data-testid="search-input" value={search} onChange={(e) => { setSearch(e.target.value); nav("/"); }} placeholder="Search products"
+          <input data-testid="search-input" value={search} onChange={(e) => { setSearch(e.target.value); nav("/shop"); }} placeholder="Search products"
             className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
         </label>
 
@@ -86,7 +91,7 @@ export default function TopBar() {
       <div className="flex items-center gap-2 px-4 pb-3 md:hidden">
         <label className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
           <Search className="h-4 w-4 text-slate-400" />
-          <input data-testid="search-input-mobile" value={search} onChange={(e) => { setSearch(e.target.value); nav("/"); }} placeholder="Search products"
+          <input data-testid="search-input-mobile" value={search} onChange={(e) => { setSearch(e.target.value); nav("/shop"); }} placeholder="Search products"
             className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" />
         </label>
       </div>

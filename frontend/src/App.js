@@ -12,6 +12,7 @@ import LocationPicker from "@/components/LocationPicker";
 import CartBar from "@/components/CartBar";
 import Onboarding from "@/components/Onboarding";
 import Home from "@/pages/Home";
+import Landing from "@/pages/Landing";
 import Orders from "@/pages/Orders";
 import Login from "@/pages/Login";
 import Account from "@/pages/Account";
@@ -23,6 +24,8 @@ const ScrollTop = () => {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return null;
 };
+
+const Chrome = ({ children }) => (useLocation().pathname === "/" ? null : children);
 
 const RoleRoute = ({ allow, children }) => {
   const { role, loading, isAuthed } = useAuth();
@@ -36,20 +39,21 @@ function App() {
       <AuthProvider>
         <ShopProvider>
           <ScrollTop />
-          <div className="min-h-screen bg-[#F8FAFC] text-slate-600">
-            <TopBar />
+          <div className="min-h-screen bg-[#FAF7F2] text-slate-600">
+            <Chrome><TopBar /></Chrome>
             <main>
               <Routes>
-                <Route path="/" element={<Home />} />
+                <Route path="/" element={<Landing />} />
+                <Route path="/shop" element={<Home />} />
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/store" element={<RoleRoute allow={["store_owner", "admin"]}><StoreDashboard /></RoleRoute>} />
                 <Route path="/admin" element={<RoleRoute allow={["admin"]}><AdminConsole /></RoleRoute>} />
-                <Route path="*" element={<Home />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>
-            <BottomTabs />
+            <Chrome><BottomTabs /></Chrome>
             <CartBar />
             <Onboarding />
             <CartDrawer />
