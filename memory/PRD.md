@@ -13,6 +13,8 @@ Frontend-only, slate/grey, mobile-first hyperlocal commerce client for the user'
 
 - Nov 2026: Store Owner dashboard (/store: open & delivery switches, KPIs, order queue with proof upload & Maps link, catalog manager, settlements & returns) and Admin console (/admin: KPIs, live order monitor + drawer, store approvals, disputes with refund/wallet credit). Driver role removed. Per-store checkout rule (delivery toggle or locked pickup, ₹0 fee). Tested iteration_5 with mocked API.
 
+- Nov 2026: Public role switcher removed; nav and routes gated by session user.role (/store: store_owner|admin, /admin: admin only, else redirect /); discovery-first hero; store cards with km away, open badge, fulfillment badge, Get Directions + Browse Store; offline 'Connecting to BlipOut stores...' state. Tested iteration_6 100%.
+
 ## Backlog
 - P0: user's server live + CORS; Google Maps browser key; MSG91 widget default country India
 - P1: store owner, driver, admin dashboards
