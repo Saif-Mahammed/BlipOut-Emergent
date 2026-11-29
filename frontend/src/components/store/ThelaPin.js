@@ -14,7 +14,8 @@ export default function ThelaPin({ storeId, store, onPinned }) {
       async ({ coords }) => {
         const lat = coords.latitude, lng = coords.longitude;
         try {
-          await api.updateStore(storeId, { lat, lng, location_updated_at: new Date().toISOString() });
+          const at = new Date().toISOString();
+          await api.updateStore(storeId, { lat, lng, location_updated_at: at, route_point: { lat, lng, at } });
           onPinned(lat, lng);
           toast.success("Live spot updated");
         } catch (e) { toast.error(errorMessage(e)); }
@@ -33,7 +34,7 @@ export default function ThelaPin({ storeId, store, onPinned }) {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">Thela · Live Spot</p>
           <p className="mt-1.5 flex items-center gap-1.5 text-sm text-slate-300">
             <MapPin className="h-4 w-4" />
-            {has ? <>Pinned{store.locationUpdatedAt ? ` ${when(store.locationUpdatedAt)}` : ""} · <a href={directionsUrl(store.lat, store.lng)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white">view on map</a></> : "Not pinned yet — buyers can't find you"}
+            {has ? <>{store.route?.length > 1 ? `${store.route.length} stops today · ` : ""}Pinned{store.locationUpdatedAt ? ` ${when(store.locationUpdatedAt)}` : ""} · <a href={directionsUrl(store.lat, store.lng)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white">view on map</a></> : "Not pinned yet — buyers can't find you"}
           </p>
         </div>
         <button data-testid="thela-pin-btn" onClick={pin} disabled={busy}

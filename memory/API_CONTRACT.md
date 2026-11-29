@@ -35,3 +35,6 @@ All calls: `Authorization: Bearer <token>`. Responses may be wrapped in `{data: 
 - PATCH /api/stores/:id { specials: [{name, price}], specials_updated_at } ; GET store returns `specials`, `specials_updated_at`, `cover_url`
 - GET /api/favorites → [store_id] | [{store_id}] ; POST /api/favorites { store_id } ; DELETE /api/favorites/:storeId
 - GET /api/community?lat&lng → { posts:[{id,text,kind(tip|ask|deal),author_name,area,likes,liked,created_at}] } ; POST /api/community { text, kind, area, lat, lng } ; POST /api/community/:id/like (toggle)
+- GET /api/notifications → { notifications:[{id,title,body,kind(order|special|community|review),link,read,created_at}] } ; POST /api/notifications/read
+- GET /api/stores/:id/reviews → { reviews:[{id,rating,comment,author_name,created_at}] } ; POST /api/stores/:id/reviews { rating, comment } ; store returns rating, review_count
+- PATCH /api/stores/:id accepts route_point {lat,lng,at} (server appends to today's route); store returns route_today:[{lat,lng,at}]

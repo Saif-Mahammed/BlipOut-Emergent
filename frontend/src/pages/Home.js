@@ -5,7 +5,7 @@ import { useRegion } from "@/lib/region";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useShop } from "@/context/ShopContext";
 import { api, asList, errorMessage } from "@/lib/api";
-import { toStore, toProduct } from "@/lib/normalize";
+import { toStore, toProduct, todaysSpecials } from "@/lib/normalize";
 import { StoreCard, ProductCard } from "@/components/Cards";
 import StoreMap from "@/components/StoreMap";
 import { Btn, EmptyState, ErrorState } from "@/components/Primitives";
@@ -66,7 +66,7 @@ const Section = ({ title, meta, children }) => (
 );
 
 export default function Home() {
-  const { location, setLocationOpen, search, favs } = useShop();
+  const { location, setLocationOpen, search, favs, pushNote } = useShop();
   const region = useRegion();
   const q = useDebounced(search.trim());
   const [storeId, setStoreId] = useState(null);
@@ -78,6 +78,13 @@ export default function Home() {
 
   const stores = useLoad(() => api.stores({ lat: location.lat, lng: location.lng }).then((d) => asList(d, "stores").map(toStore)), [location?.lat, location?.lng], hasLoc, 30000);
   const products = useFetch(() => api.products({ storeId: storeId || undefined, q: q || undefined }).then((d) => asList(d, "products").map(toProduct)), [storeId, q], hasLoc && stores.data?.length > 0);
+
+  useEffect(() => {
+    (stores.data || []).filter((s) => favs.includes(s.id)).forEach((s) => {
+      const sp = todaysSpecials(s);
+      if (sp.length) pushNote({ id: `sp-${s.id}-${s.specialsUpdatedAt || new Date().toDateString()}`, kind: "special", title: `${s.name} posted today's menu`, body: sp.slice(0, 3).map((x) => x.name).join(" · "), link: "/shop" });
+    });
+  }, [stores.data, favs, pushNote]);
 
   const storeMap = useMemo(() => Object.fromEntries((stores.data || []).map((s) => [s.id, s])), [stores.data]);
   const shownStores = useMemo(() => {

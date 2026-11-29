@@ -5,6 +5,7 @@ import { pickBalance } from "@/lib/normalize";
 import { useAuth } from "@/context/AuthContext";
 
 const FAV_KEY = "blipout_favs";
+const NOTE_KEY = "blipout_notes";
 const LOC_KEY = "blipout_location";
 const CART_KEY = "blipout_cart";
 const Ctx = createContext(null);
@@ -33,6 +34,10 @@ export function ShopProvider({ children }) {
       setFavs((f) => [...new Set([...ids, ...f])]);
     }).catch(() => {});
   }, [isAuthed]);
+  const [localNotes, setLocalNotes] = useState(() => read(NOTE_KEY, []).filter((n) => Date.now() - new Date(n.createdAt) < 864e5));
+  useEffect(() => { localStorage.setItem(NOTE_KEY, JSON.stringify(localNotes.slice(0, 30))); }, [localNotes]);
+  const pushNote = useCallback((n) => setLocalNotes((l) => (l.some((x) => x.id === n.id) ? l : [{ read: false, createdAt: new Date().toISOString(), ...n }, ...l])), []);
+  const markLocalRead = () => setLocalNotes((l) => l.map((n) => ({ ...n, read: true })));
   const toggleFav = (id) => {
     const on = !favs.includes(id);
     setFavs((f) => (on ? [...f, id] : f.filter((x) => x !== id)));
@@ -75,7 +80,7 @@ export function ShopProvider({ children }) {
   const value = {
     location, setLocation, locationOpen, setLocationOpen,
     search, setSearch, cartOpen, setCartOpen, topupOpen, setTopupOpen,
-    wallet, refreshWallet, favs, toggleFav,
+    wallet, refreshWallet, favs, toggleFav, localNotes, pushNote, markLocalRead,
     cart, setQty, groups,
     count: lines.reduce((s, l) => s + l.qty, 0),
     total: lines.reduce((s, l) => s + l.qty * l.product.price, 0),

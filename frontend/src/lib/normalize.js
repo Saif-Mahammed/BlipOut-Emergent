@@ -8,6 +8,8 @@ export const toStore = (s = {}) => ({
   image: s.cover_url ?? s.cover_image ?? s.cover ?? s.image ?? s.image_url ?? s.logo ?? s.logo_url ?? null,
   specials: (Array.isArray(s.specials) ? s.specials : []).map((x) => ({ name: x.name ?? x.title ?? "", price: num(x.price) })).filter((x) => x.name),
   specialsUpdatedAt: s.specials_updated_at ?? null,
+  route: (s.route_today ?? s.route ?? []).map((p) => ({ lat: num(p.lat), lng: num(p.lng), at: p.at ?? p.created_at ?? null })).filter((p) => p.lat != null && (!p.at || isToday(p.at))),
+  reviewCount: num(s.review_count ?? s.reviews_count ?? s.rating_count),
   category: s.category ?? s.type ?? null,
   eta: num(s.eta ?? s.eta_minutes ?? s.delivery_eta),
   rating: num(s.rating ?? s.avg_rating),
@@ -101,6 +103,16 @@ export const toPost = (p = {}) => ({
   likes: num(p.likes ?? p.like_count) ?? 0,
   liked: !!(p.liked ?? p.liked_by_me),
   createdAt: p.created_at ?? p.createdAt ?? null,
+});
+
+export const toNote = (n = {}) => ({
+  id: String(n.id ?? n._id ?? ""),
+  title: n.title ?? "BlipOut",
+  body: n.body ?? n.message ?? n.text ?? "",
+  kind: (n.kind ?? n.type ?? "info").toLowerCase(),
+  link: n.link ?? n.url ?? (n.order_id ? "/orders" : null),
+  read: !!(n.read ?? n.is_read ?? n.seen),
+  createdAt: n.created_at ?? n.createdAt ?? null,
 });
 
 export const todaysSpecials = (s) => (s?.specials?.length && (!s.specialsUpdatedAt || isToday(s.specialsUpdatedAt)) ? s.specials : []);

@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Bell, BellRing, Package, Flame, MessageCircle, Star, Info } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useAuth } from "@/context/AuthContext";
+import { useShop } from "@/context/ShopContext";
+import { api, asList } from "@/lib/api";
+import { toNote } from "@/lib/normalize";
+import { when } from "@/components/Dash";
+
+const ICON = { order: Package, special: Flame, community: MessageCircle, review: Star };
+const canPush = typeof window !== "undefined" && "Notification" in window;
+
+export default function NotificationBell({ dark = false }) {
+  const { isAuthed } = useAuth();
+  const { localNotes, markLocalRead } = useShop();
+  const [server, setServer] = useState([]);
+  const [perm, setPerm] = useState(canPush ? Notification.permission : "denied");
+  const seen = useRef(null);
+  const nav = useNavigate();
+
+  useEffect(() => {
+    if (!isAuthed) { setServer([]); return; }
+    let live = true;
+    const run = () => api.notifications().then((d) => live && setServer(asList(d, "notifications").map(toNote))).catch(() => {});
+    run();
+    const t = setInterval(run, 20000);
+    return () => { live = false; clearInterval(t); };
+  }, [isAuthed]);
+
+  const all = [...localNotes, ...server].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  const unread = all.filter((n) => !n.read);
+
+  useEffect(() => {
+    const ids = new Set(unread.map((n) => n.id));
+    if (seen.current && perm === "granted" && document.hidden)
+      unread.filter((n) => !seen.current.has(n.id)).slice(0, 3).forEach((n) => new Notification(n.title, { body: n.body, icon: "/favicon.ico", tag: n.id }));
+    seen.current = ids;
+  }, [unread.map((n) => n.id).join(), perm]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const open = (o) => {
+    if (o || !unread.length) return;
+    markLocalRead();
+    setServer((s) => s.map((n) => ({ ...n, read: true })));
+    if (isAuthed && server.some((n) => !n.read)) api.readNotifications().catch(() => {});
+  };
+
+  return (
+    <Popover onOpenChange={open}>
+      <PopoverTrigger data-testid="notif-bell" aria-label="Notifications"
+        className={`relative grid h-10 w-10 place-items-center rounded-xl transition-colors ${dark ? "text-white hover:bg-white/10" : "text-slate-700 hover:bg-slate-100"}`}>
+        {unread.length ? <BellRing className="h-[18px] w-[18px] origin-top animate-[ring_1.2s_ease-in-out_2]" /> : <Bell className="h-[18px] w-[18px]" />}
+        {unread.length > 0 && <span data-testid="notif-count" className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">{unread.length > 9 ? "9+" : unread.length}</span>}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[22rem] max-w-[calc(100vw-1.5rem)] rounded-2xl p-0 shadow-card-hover">
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+          <p className="text-sm font-semibold text-slate-900">Notifications</p>
+          {canPush && perm === "default" && (
+            <button data-testid="notif-enable-push" onClick={() => Notification.requestPermission().then(setPerm)} className="text-xs font-semibold text-indigo-700 hover:underline">Turn on phone alerts</button>
+          )}
+        </div>
+        <div data-testid="notif-list" className="max-h-96 overflow-y-auto">
+          {!all.length ? (
+            <div data-testid="notif-empty" className="px-6 py-10 text-center">
+              <Bell className="mx-auto h-6 w-6 text-slate-300" />
+              <p className="mt-2 text-sm font-medium text-slate-700">All caught up</p>
+              <p className="mt-1 text-xs text-slate-500">Order updates, favourite thela specials and replies show up here.</p>
+            </div>
+          ) : all.slice(0, 30).map((n) => {
+            const Icon = ICON[n.kind] || Info;
+            return (
+              <button key={n.id} data-testid={`notif-${n.id}`} onClick={() => n.link && nav(n.link)}
+                className={`flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 ${n.read ? "" : "bg-indigo-50/50"}`}>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-900 text-indigo-300"><Icon className="h-4 w-4" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-slate-900">{n.title}</span>
+                  {n.body && <span className="mt-0.5 line-clamp-2 block text-xs text-slate-600">{n.body}</span>}
+                  <span className="mt-1 block text-[11px] text-slate-400">{when(n.createdAt)}</span>
+                </span>
+                {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-500" />}
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

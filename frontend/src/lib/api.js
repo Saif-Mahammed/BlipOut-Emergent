@@ -71,6 +71,10 @@ export const api = {
   community: (params) => data(http.get("/api/community", { params })),
   createPost: (body) => data(http.post("/api/community", body)),
   likePost: (id) => data(http.post(`/api/community/${id}/like`)),
+  notifications: () => data(http.get("/api/notifications")),
+  readNotifications: () => data(http.post("/api/notifications/read")),
+  storeReviews: (id) => data(http.get(`/api/stores/${id}/reviews`)),
+  addReview: (id, body) => data(http.post(`/api/stores/${id}/reviews`, body)),
 };
 
 const scripts = {};

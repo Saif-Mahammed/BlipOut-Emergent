@@ -36,3 +36,6 @@ See API_CONTRACT.md.
 - Region-aware slang (te/ta/kn/ml/mr/bn/hi by nearest city) on landing, home, community
 - Translate: 9 languages, Google Translate widget, React DOM patch to avoid crashes, region-suggested language
 - Backlog: server must implement endpoints in API_CONTRACT.md "Added" section
+- Notifications bell (server poll 20s + local favourite-specials alerts, phone push via browser Notification API)
+- Thela route trail (route_point on each pin, animated dashed trail on map, "N stops today")
+- Store ratings & reviews dialog from card rating chip

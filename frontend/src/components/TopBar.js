@@ -5,6 +5,7 @@ import { useShop } from "@/context/ShopContext";
 import { useAuth, navLinksFor } from "@/context/AuthContext";
 import { inr } from "@/lib/normalize";
 import LangSwitch from "@/components/LangSwitch";
+import NotificationBell from "@/components/NotificationBell";
 
 export const Logo = () => (
   <Link to="/shop" data-testid="logo-link" className="notranslate flex shrink-0 items-center gap-2">
@@ -87,6 +88,7 @@ export default function TopBar() {
             {count > 0 ? <span data-testid="cart-count" className="tabular-nums">{count} · {inr(total)}</span> : <span className="hidden sm:inline">Cart</span>}
           </button>
           <LangSwitch />
+          <NotificationBell />
           <AccountMenu />
         </div>
       </div>

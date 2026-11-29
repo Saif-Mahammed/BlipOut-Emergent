@@ -18,6 +18,7 @@ const GoogleMap = ({ center, stores, onPick }) => {
         const m = new g.maps.Marker({ map, position: { lat: s.lat, lng: s.lng }, title: s.name,
           icon: { path: g.maps.SymbolPath.CIRCLE, scale: 11, fillColor: s.vendorType === "thela" ? "#F09A2A" : "#1C1915", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
         m.addListener("click", () => onPick(s));
+        if (s.route?.length > 1) markers.push(new g.maps.Polyline({ map, path: [...s.route, { lat: s.lat, lng: s.lng }], strokeColor: "#F09A2A", strokeOpacity: 0.85, strokeWeight: 3, icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3 }, offset: "0", repeat: "12px" }] }));
         return m;
       });
     });
@@ -35,6 +36,13 @@ const Radar = ({ center, stores, onPick, picked }) => {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#FBF8F3]">
       <svg className="absolute inset-0 h-full w-full opacity-70" aria-hidden><defs><pattern id="radar-grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#E7E0D5" /></pattern></defs><rect width="100%" height="100%" fill="url(#radar-grid)" /></svg>
+      <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+        {stores.filter((s) => s.route?.length > 1).map((s) => {
+          const pts = [...s.route, s].map((p) => pos(p)).map((p) => `${p.left.replace("%", "")},${p.top.replace("%", "")}`).join(" ");
+          return <svg key={s.id} viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full overflow-visible"><polyline data-testid={`route-${s.id}`} points={pts} fill="none" stroke="#F09A2A" strokeWidth="2.5" strokeDasharray="6 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="route-dash" /></svg>;
+        })}
+      </svg>
+      {stores.flatMap((s) => (s.route || []).map((p, i) => <span key={`${s.id}-${i}`} style={pos(p)} className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-400 ring-2 ring-white" />))}
       {[92, 62, 32].map((d) => <div key={d} className="absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-300" style={{ height: `${d}%` }} />)}
       <span className="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-slate-900 text-white ring-[6px] ring-white shadow-card-hover"><MapPin className="h-4 w-4" /></span>
       {stores.filter((s) => s.lat != null).map((s) => (
@@ -68,6 +76,7 @@ export default function StoreMap({ center, stores, onBrowse }) {
             <div className="mt-1.5 flex flex-wrap gap-1.5"><VendorBadge type={picked.vendorType} /><OpenBadge open={picked.isOpen} /></div>
           </div>
           <FavButton id={picked.id} className="ring-1 ring-slate-200" />
+          {picked.route?.length > 1 && <p data-testid="map-card-route" className="w-full text-xs font-medium text-indigo-700">On the move · {picked.route.length} stops today{picked.locationUpdatedAt ? ` · here since ${new Date(picked.locationUpdatedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}</p>}
           <div className="w-full empty:hidden"><SpecialsStrip s={picked} max={4} testid="map-card-specials" /></div>
           <div className="flex gap-2">
             <a data-testid="map-directions" href={directionsUrl(picked.lat, picked.lng)} target="_blank" rel="noreferrer" className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white hover:bg-slate-800" aria-label="Get directions"><Navigation className="h-4 w-4" /></a>

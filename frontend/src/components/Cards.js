@@ -3,6 +3,8 @@ import { Img, Badge, Stepper, LiveDot } from "@/components/Primitives";
 import { inr } from "@/lib/normalize";
 import { useShop } from "@/context/ShopContext";
 import { SpecialsStrip } from "@/components/Specials";
+import { useState } from "react";
+import StoreReviews, { RatingChip } from "@/components/StoreReviews";
 
 export const FavButton = ({ id, className = "" }) => {
   const { favs, toggleFav } = useShop();
@@ -63,6 +65,7 @@ export const directionsUrl = (lat, lng) => `https://www.google.com/maps/dir/?api
 
 export const StoreCard = ({ s, active, onBrowse }) => {
   const hasCoords = s.lat != null && s.lng != null;
+  const [reviews, setReviews] = useState(false);
   return (
     <div data-testid={`store-card-${s.id}`}
       className={`group flex w-72 shrink-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover sm:w-80 ${active ? "border-slate-900" : "border-slate-200"}`}>
@@ -77,7 +80,8 @@ export const StoreCard = ({ s, active, onBrowse }) => {
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           {s.distance != null && <span data-testid={`store-distance-${s.id}`} className="font-medium text-slate-700">{s.distance.toFixed(1)} km away</span>}
           {s.eta != null && <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{s.eta} min</span>}
-          {s.rating != null && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-slate-900 text-slate-900" />{s.rating.toFixed(1)}</span>}
+          <RatingChip s={s} onClick={() => setReviews(true)} />
+          {s.vendorType === "thela" && s.route.length > 1 && <span data-testid={`store-route-${s.id}`} className="font-medium text-indigo-700">{s.route.length} stops today</span>}
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           <VendorBadge type={s.vendorType} testid={`store-vendor-${s.id}`} />
@@ -101,6 +105,7 @@ export const StoreCard = ({ s, active, onBrowse }) => {
           </button>
         </div>
       </div>
+      {reviews && <StoreReviews store={s} open={reviews} onOpenChange={setReviews} />}
     </div>
   );
 };
