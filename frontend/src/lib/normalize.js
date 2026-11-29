@@ -12,6 +12,9 @@ export const toStore = (s = {}) => ({
   distance: num(s.distance_km ?? s.distance),
   isOpen: s.is_open ?? s.open ?? s.isOpen ?? true,
   deliveryEnabled: s.delivery_enabled ?? s.deliveryEnabled ?? true,
+  pickupEnabled: s.pickup_enabled ?? true,
+  status: (s.status ?? s.approval_status ?? "approved").toLowerCase(),
+  owner: s.owner?.name ?? s.owner_name ?? s.owner?.phone ?? null,
   address: s.address?.line1 ?? s.address ?? null,
 });
 
@@ -25,6 +28,7 @@ export const toProduct = (p = {}) => ({
   category: p.category?.name ?? p.category ?? null,
   storeId: String(p.store_id ?? p.storeId ?? p.store?.id ?? p.store?._id ?? ""),
   storeName: p.store_name ?? p.store?.name ?? null,
+  storeDelivery: p.store?.delivery_enabled ?? p.delivery_enabled ?? null,
   inStock: (p.in_stock ?? p.available ?? (p.stock === undefined ? true : p.stock > 0)) !== false,
 });
 
@@ -38,6 +42,9 @@ export const toOrder = (o = {}) => {
     total: num(o.total ?? o.amount ?? o.grand_total) ?? 0,
     createdAt: o.created_at ?? o.createdAt ?? null,
     storeName: o.store?.name ?? o.store_name ?? null,
+    storeId: String(o.store_id ?? o.store?.id ?? o.store?._id ?? ""),
+    customerName: o.customer?.name ?? o.customer_name ?? o.user?.name ?? null,
+    customerPhone: o.customer?.phone ?? o.customer_phone ?? o.user?.phone ?? null,
     items: (o.items ?? []).map((i) => ({
       name: i.name ?? i.product?.name ?? "Item",
       qty: i.quantity ?? i.qty ?? 1,
@@ -52,5 +59,29 @@ export const toOrder = (o = {}) => {
 };
 
 export const pickToken = (d = {}) => d.token ?? d.accessToken ?? d.access_token ?? d.jwt ?? d.session?.token ?? null;
+
+export const toDispute = (d = {}) => ({
+  id: String(d.id ?? d._id ?? ""),
+  orderId: String(d.order_id ?? d.order?.id ?? d.order?._id ?? ""),
+  reason: d.reason ?? "Issue",
+  description: d.description ?? d.message ?? "",
+  refundRequested: !!(d.refund_requested ?? d.refundRequested),
+  status: (d.status ?? "open").toLowerCase(),
+  amount: num(d.amount ?? d.order?.total),
+  createdAt: d.created_at ?? d.createdAt ?? null,
+  customer: d.customer?.name ?? d.customer_name ?? d.customer?.phone ?? null,
+  storeName: d.store?.name ?? d.store_name ?? d.order?.store?.name ?? null,
+  proofUrl: d.proof_url ?? d.order?.proof_url ?? null,
+});
+
+export const toSettlement = (s = {}) => ({
+  id: String(s.id ?? s._id ?? ""),
+  amount: num(s.amount ?? s.net_amount) ?? 0,
+  status: (s.status ?? "pending").toLowerCase(),
+  period: s.period ?? s.date ?? s.created_at ?? null,
+  orders: num(s.order_count ?? s.orders),
+});
+
+export const isToday = (d) => d && new Date(d).toDateString() === new Date().toDateString();
 export const pickUser = (d = {}) => d.user ?? d.profile ?? (d.role ? d : null);
 export const pickBalance = (d = {}) => num(d.balance ?? d.wallet?.balance ?? d.amount) ?? 0;

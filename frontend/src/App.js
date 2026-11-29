@@ -13,7 +13,8 @@ import Home from "@/pages/Home";
 import Orders from "@/pages/Orders";
 import Login from "@/pages/Login";
 import Account from "@/pages/Account";
-import RolePlaceholder from "@/pages/RolePlaceholder";
+import StoreDashboard from "@/pages/StoreDashboard";
+import AdminConsole from "@/pages/AdminConsole";
 
 const ScrollTop = () => {
   const { pathname } = useLocation();
@@ -35,9 +36,8 @@ function App() {
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/account" element={<Account />} />
-                <Route path="/store" element={<RolePlaceholder title="Store dashboard" testid="page-store" />} />
-                <Route path="/driver" element={<RolePlaceholder title="Driver app" testid="page-driver" />} />
-                <Route path="/admin" element={<RolePlaceholder title="Admin console" testid="page-admin" />} />
+                <Route path="/store" element={<StoreDashboard />} />
+                <Route path="/admin" element={<AdminConsole />} />
                 <Route path="*" element={<Home />} />
               </Routes>
             </main>

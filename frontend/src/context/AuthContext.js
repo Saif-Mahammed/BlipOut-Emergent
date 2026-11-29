@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { api, TOKEN_KEY } from "@/lib/api";
 import { pickUser } from "@/lib/normalize";
 
-export const ROLE_HOME = { customer: "/", store_owner: "/store", driver: "/driver", admin: "/admin" };
+export const ROLE_HOME = { customer: "/", store_owner: "/store", admin: "/admin" };
 const PREVIEW_KEY = "blipout_preview_role";
 const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);

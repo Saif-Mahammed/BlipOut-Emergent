@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Store, Bike } from "lucide-react";
+import { Store, Bike, Lock } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useShop } from "@/context/ShopContext";
 import { useAuth } from "@/context/AuthContext";
@@ -9,12 +9,29 @@ import { api, errorMessage } from "@/lib/api";
 import { openRazorpay } from "@/lib/razorpay";
 import { inr } from "@/lib/normalize";
 import { Btn, Img, Stepper, EmptyState } from "@/components/Primitives";
+import { FulfillmentBadge } from "@/components/Cards";
 
-const Group = ({ g, setQty }) => (
+const Group = ({ g, setQty, mode, setMode }) => (
   <div data-testid={`cart-group-${g.storeId}`} className="rounded-2xl border border-slate-200 bg-white">
-    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-      <span className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Store className="h-4 w-4 text-slate-400" />{g.storeName}</span>
-      <span data-testid={`cart-group-subtotal-${g.storeId}`} className="text-sm font-semibold tabular-nums text-slate-900">{inr(g.subtotal)}</span>
+    <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+      <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-900"><Store className="h-4 w-4 shrink-0 text-slate-400" /><span className="truncate">{g.storeName}</span></span>
+      <FulfillmentBadge deliveryEnabled={g.deliveryEnabled} testid={`cart-group-badge-${g.storeId}`} />
+    </div>
+    <div className="px-4 pt-3">
+      {g.deliveryEnabled ? (
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+          {[["delivery", "Home Delivery", Bike], ["pickup", "Store Pickup", Store]].map(([k, l, Icon]) => (
+            <button key={k} data-testid={`fulfillment-${g.storeId}-${k}`} onClick={() => setMode(k)}
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors sm:text-sm ${mode === k ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
+              <Icon className="h-4 w-4" />{l}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div data-testid={`fulfillment-${g.storeId}-locked`} className="flex h-11 items-center gap-2 rounded-xl bg-slate-100 px-3 text-sm font-medium text-slate-700">
+          <Lock className="h-3.5 w-3.5 text-slate-400" /> Store Pickup
+        </div>
+      )}
     </div>
     <ul className="divide-y divide-slate-100">
       {g.lines.map(({ product: p, qty }) => (
@@ -28,26 +45,41 @@ const Group = ({ g, setQty }) => (
         </li>
       ))}
     </ul>
+    <div className="space-y-1 border-t border-slate-100 px-4 py-3 text-sm">
+      <div className="flex justify-between text-slate-500"><span>{mode === "delivery" ? "Delivery fee" : "Pickup fee"}</span><span className="tabular-nums">₹0</span></div>
+      <div className="flex justify-between font-semibold text-slate-900"><span>Subtotal</span><span data-testid={`cart-group-subtotal-${g.storeId}`} className="tabular-nums">{inr(g.subtotal)}</span></div>
+    </div>
   </div>
 );
 
 export default function CartDrawer() {
   const { cartOpen, setCartOpen, groups, total, setQty, clearCart, location, wallet, setTopupOpen, refreshWallet } = useShop();
   const { isAuthed, user } = useAuth();
-  const [fulfillment, setFulfillment] = useState("delivery");
+  const [modes, setModes] = useState({});
   const [busy, setBusy] = useState(null);
   const nav = useNavigate();
+  const modeOf = (g) => (g.deliveryEnabled ? modes[g.storeId] || "delivery" : "pickup");
+  const anyDelivery = groups.some((g) => modeOf(g) === "delivery");
 
-  const payload = () => ({
-    items: groups.flatMap((g) => g.lines.map((l) => ({ product_id: l.product.id, store_id: l.product.storeId, quantity: l.qty }))),
-    fulfillment_type: fulfillment,
-    address: location ? { label: location.label, lat: location.lat, lng: location.lng } : null,
-    amount: total,
-  });
+  const payload = () => {
+    const kinds = [...new Set(groups.map(modeOf))];
+    return {
+      groups: groups.map((g) => ({
+        store_id: g.storeId,
+        fulfillment_type: modeOf(g),
+        delivery_fee: 0,
+        items: g.lines.map((l) => ({ product_id: l.product.id, quantity: l.qty })),
+      })),
+      items: groups.flatMap((g) => g.lines.map((l) => ({ product_id: l.product.id, store_id: l.product.storeId, quantity: l.qty, fulfillment_type: modeOf(g) }))),
+      fulfillment_type: kinds.length === 1 ? kinds[0] : "mixed",
+      address: anyDelivery && location ? { label: location.label, lat: location.lat, lng: location.lng } : null,
+      amount: total,
+    };
+  };
 
   const guard = () => {
     if (!isAuthed) { setCartOpen(false); nav("/login"); return false; }
-    if (fulfillment === "delivery" && !location) { toast.error("Set a delivery location first"); return false; }
+    if (anyDelivery && !location) { toast.error("Set a delivery location first"); return false; }
     return true;
   };
 
@@ -89,15 +121,7 @@ export default function CartDrawer() {
         ) : (
           <>
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
-              <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1">
-                {[["delivery", "Delivery", Bike], ["pickup", "Pickup", Store]].map(([k, l, Icon]) => (
-                  <button key={k} data-testid={`fulfillment-${k}`} onClick={() => setFulfillment(k)}
-                    className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors ${fulfillment === k ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-900"}`}>
-                    <Icon className="h-4 w-4" />{l}
-                  </button>
-                ))}
-              </div>
-              {groups.map((g) => <Group key={g.storeId} g={g} setQty={setQty} />)}
+              {groups.map((g) => <Group key={g.storeId} g={g} setQty={setQty} mode={modeOf(g)} setMode={(m) => setModes((s) => ({ ...s, [g.storeId]: m }))} />)}
             </div>
             <div className="space-y-2.5 border-t border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between text-sm">

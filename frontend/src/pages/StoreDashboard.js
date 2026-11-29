@@ -1,0 +1,64 @@
+import { useState } from "react";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
+import { api, asList, errorMessage } from "@/lib/api";
+import { toStore, toOrder, inr, isToday } from "@/lib/normalize";
+import useLoad from "@/lib/useLoad";
+import { Shell, Kpi, Toggle, SubTabs } from "@/components/Dash";
+import { EmptyState, ErrorState } from "@/components/Primitives";
+import { FulfillmentBadge } from "@/components/Cards";
+import OrderQueue from "@/components/store/OrderQueue";
+import CatalogManager from "@/components/store/CatalogManager";
+import Settlements from "@/components/store/Settlements";
+
+const FINAL = ["delivered", "picked_up", "cancelled"];
+
+export default function StoreDashboard() {
+  const { user } = useAuth();
+  const storeId = user?.store_id ?? user?.storeId ?? user?.store?.id ?? user?.store?._id ?? null;
+  const store = useLoad(() => api.store(storeId).then((d) => toStore(d.store || d)), [storeId], !!storeId);
+  const orders = useLoad(() => api.storeOrders(storeId).then((d) => asList(d, "orders").map(toOrder)), [storeId], !!storeId, 20000);
+  const [tab, setTab] = useState("orders");
+
+  const s = store.data;
+  const patchStore = async (body) => {
+    const prev = s;
+    store.setData((x) => ({ ...x, ...(body.is_open !== undefined && { isOpen: body.is_open }), ...(body.delivery_enabled !== undefined && { deliveryEnabled: body.delivery_enabled }) }));
+    try { await api.updateStore(storeId, body); toast.success("Store updated"); }
+    catch (e) { store.setData(prev); toast.error(errorMessage(e)); }
+  };
+
+  const list = orders.data || [];
+  const today = list.filter((o) => isToday(o.createdAt));
+  const gross = today.filter((o) => o.status !== "cancelled").reduce((a, o) => a + o.total, 0);
+  const active = list.filter((o) => !FINAL.includes(o.status)).length;
+
+  return (
+    <Shell testid="page-store" title={s?.name || "Store dashboard"} subtitle={s ? <FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid="store-mode-badge" /> : "Manage orders, catalog and payouts."}
+      actions={s && (
+        <div className="flex flex-wrap gap-2">
+          <Toggle testid="store-open-switch" label={s.isOpen ? "Store Open" : "Store Closed"} checked={s.isOpen} onChange={(v) => patchStore({ is_open: v })} />
+          <Toggle testid="store-delivery-switch" label="Offers Home Delivery" checked={s.deliveryEnabled} onChange={(v) => patchStore({ delivery_enabled: v, pickup_enabled: true })} />
+        </div>
+      )}>
+      {!storeId ? (
+        <div className="mt-8"><EmptyState testid="no-store" title="No store linked to this account" text="Sign in with a store owner account to manage your store." /></div>
+      ) : (
+        <>
+          {store.error && <div className="mt-6"><ErrorState testid="store-error" message={store.error} onRetry={store.reload} /></div>}
+          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Kpi testid="kpi-today-orders" label="Today's Orders" value={orders.data ? today.length : null} loading={orders.loading} />
+            <Kpi testid="kpi-gross-sales" label="Gross Sales" value={orders.data ? inr(gross) : null} loading={orders.loading} hint="Today" />
+            <Kpi testid="kpi-active-orders" label="Active Orders" value={orders.data ? active : null} loading={orders.loading} />
+          </div>
+          <div className="mt-8 space-y-4">
+            <SubTabs prefix="store-tab" value={tab} onChange={setTab} tabs={[["orders", "Order Queue"], ["catalog", "Catalog"], ["settlements", "Settlements & Returns"]]} />
+            {tab === "orders" && <OrderQueue orders={orders} />}
+            {tab === "catalog" && <CatalogManager storeId={storeId} />}
+            {tab === "settlements" && <Settlements storeId={storeId} />}
+          </div>
+        </>
+      )}
+    </Shell>
+  );
+}

@@ -41,6 +41,23 @@ export const api = {
   wallet: () => data(http.get("/api/wallet")),
   topupWallet: (body) => data(http.post("/api/wallet/topup", body)),
   createDispute: (body) => data(http.post("/api/disputes", body)),
+  updateStore: (id, body) => data(http.patch(`/api/stores/${id}`, body)),
+  storeOrders: (storeId) => data(http.get("/api/orders", { params: { storeId } })),
+  updateOrderStatus: (id, status) => data(http.patch(`/api/orders/${id}/status`, { status })),
+  uploadProof: (id, file) => {
+    const fd = new FormData();
+    fd.append("photo", file);
+    return data(http.post(`/api/orders/${id}/proof`, fd));
+  },
+  createProduct: (body) => data(http.post("/api/products", body)),
+  updateProduct: (id, body) => data(http.patch(`/api/products/${id}`, body)),
+  settlements: (storeId) => data(http.get(`/api/stores/${storeId}/settlements`)),
+  storeDisputes: (storeId) => data(http.get("/api/disputes", { params: { storeId } })),
+  adminOverview: () => data(http.get("/api/admin/overview")),
+  adminStores: () => data(http.get("/api/admin/stores")),
+  adminUpdateStore: (id, body) => data(http.patch(`/api/admin/stores/${id}`, body)),
+  adminDisputes: () => data(http.get("/api/admin/disputes")),
+  resolveDispute: (id, body) => data(http.post(`/api/admin/disputes/${id}/resolve`, body)),
 };
 
 const scripts = {};

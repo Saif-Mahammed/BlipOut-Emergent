@@ -110,7 +110,7 @@ export default function Home() {
               <EmptyState testid="products-empty" title="No products found" text={q ? "Try a different search." : "This store hasn't listed products yet."} />
             ) : (
               <div data-testid="product-grid" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-                {visible.map((p) => <ProductCard key={p.id} p={p} storeName={storeMap[p.storeId]?.name} />)}
+                {visible.map((p) => <ProductCard key={p.id} p={p} store={storeMap[p.storeId]} />)}
               </div>
             )}
           </Section>

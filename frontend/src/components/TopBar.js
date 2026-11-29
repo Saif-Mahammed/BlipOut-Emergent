@@ -12,7 +12,7 @@ export const Logo = () => (
   </Link>
 );
 
-const ROLES = [["customer", "Customer"], ["store_owner", "Store"], ["driver", "Driver"], ["admin", "Admin"]];
+const ROLES = [["customer", "Customer"], ["store_owner", "Store"], ["admin", "Admin"]];
 
 export const RoleSwitcher = ({ className = "" }) => {
   const { role, setPreviewRole } = useAuth();

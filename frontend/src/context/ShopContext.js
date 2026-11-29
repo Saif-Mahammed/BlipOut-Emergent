@@ -30,11 +30,14 @@ export function ShopProvider({ children }) {
   }, [isAuthed]);
   useEffect(() => { refreshWallet(); }, [refreshWallet]);
 
-  const setQty = (product, qty, storeName) =>
+  const setQty = (product, qty, store) =>
     setCart((c) => {
       const next = { ...c };
       if (qty <= 0) delete next[product.id];
-      else next[product.id] = { product: { ...product, storeName: product.storeName || storeName || null }, qty };
+      else next[product.id] = {
+        product: { ...product, storeName: product.storeName || store?.name || null, storeDelivery: store?.deliveryEnabled ?? product.storeDelivery ?? true },
+        qty,
+      };
       return next;
     });
 
@@ -43,9 +46,10 @@ export function ShopProvider({ children }) {
     const g = {};
     lines.forEach((l) => {
       const k = l.product.storeId || "store";
-      (g[k] ||= { storeId: k, storeName: l.product.storeName || "Store", lines: [], subtotal: 0 });
+      (g[k] ||= { storeId: k, storeName: l.product.storeName || "Store", deliveryEnabled: true, lines: [], subtotal: 0 });
       g[k].lines.push(l);
       g[k].subtotal += l.qty * l.product.price;
+      if (l.product.storeDelivery === false) g[k].deliveryEnabled = false;
     });
     return Object.values(g);
   }, [lines]);

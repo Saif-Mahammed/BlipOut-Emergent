@@ -3,6 +3,10 @@ import { Img, Badge, Stepper } from "@/components/Primitives";
 import { inr } from "@/lib/normalize";
 import { useShop } from "@/context/ShopContext";
 
+export const FulfillmentBadge = ({ deliveryEnabled, testid }) => (
+  <Badge tone="slate" testid={testid}>{deliveryEnabled ? "Delivery & Pickup" : "Store Pickup Only"}</Badge>
+);
+
 export const StoreCard = ({ s, active, onClick }) => (
   <button data-testid={`store-card-${s.id}`} onClick={onClick}
     className={`group w-64 shrink-0 overflow-hidden rounded-2xl border bg-white text-left transition-[border-color,box-shadow] sm:w-72 ${active ? "border-slate-900 shadow-[0_0_0_1px_#0F172A]" : "border-slate-200 hover:border-slate-300 hover:shadow-sm"}`}>
@@ -16,13 +20,13 @@ export const StoreCard = ({ s, active, onClick }) => (
         {s.eta != null && <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{s.eta} min</span>}
         {s.rating != null && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-slate-900 text-slate-900" />{s.rating.toFixed(1)}</span>}
         {s.distance != null && <span>{s.distance.toFixed(1)} km</span>}
-        {!s.deliveryEnabled && <span>Pickup only</span>}
       </div>
+      <div className="mt-3"><FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid={`store-fulfillment-${s.id}`} /></div>
     </div>
   </button>
 );
 
-export const ProductCard = ({ p, storeName }) => {
+export const ProductCard = ({ p, store }) => {
   const { cart, setQty } = useShop();
   const qty = cart[p.id]?.qty || 0;
   return (
@@ -36,7 +40,7 @@ export const ProductCard = ({ p, storeName }) => {
             <p data-testid={`product-price-${p.id}`} className="text-sm font-semibold tabular-nums text-slate-900">{inr(p.price)}</p>
             {p.mrp > p.price && <p className="text-[11px] tabular-nums text-slate-400 line-through">{inr(p.mrp)}</p>}
           </div>
-          <Stepper qty={qty} disabled={!p.inStock} onChange={(q) => setQty(p, q, storeName)} testid={`product-${p.id}`} />
+          <Stepper qty={qty} disabled={!p.inStock} onChange={(q) => setQty(p, q, store)} testid={`product-${p.id}`} />
         </div>
       </div>
     </div>
