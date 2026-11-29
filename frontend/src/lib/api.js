@@ -75,6 +75,15 @@ export const api = {
   readNotifications: () => data(http.post("/api/notifications/read")),
   storeReviews: (id) => data(http.get(`/api/stores/${id}/reviews`)),
   addReview: (id, body) => data(http.post(`/api/stores/${id}/reviews`, body)),
+  cancelOrder: (id, body) => data(http.post(`/api/orders/${id}/cancel`, body)),
+  aiRefund: (body) => data(http.post("/api/ai/refund-request", body)),
+  aiChat: (body) => data(http.post("/api/ai/chat", body, { timeout: 45000 })),
+  aiScanProduct: (file, storeId) => {
+    const fd = new FormData();
+    fd.append("photo", file);
+    if (storeId) fd.append("store_id", storeId);
+    return data(http.post("/api/ai/scan-product", fd, { timeout: 45000 }));
+  },
 };
 
 const scripts = {};

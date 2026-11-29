@@ -66,6 +66,10 @@ export const toOrder = (o = {}) => {
     addressLabel: loc.label ?? loc.formatted ?? (typeof o.address === "string" ? o.address : null),
     proofUrl: o.proof_url ?? o.proof?.url ?? o.delivery_proof_url ?? null,
     rating: num(o.rating?.value ?? o.rating),
+    cancelReason: o.cancel_reason ?? o.cancellation?.reason ?? null,
+    cancelledBy: (o.cancelled_by ?? o.cancellation?.by ?? null)?.toLowerCase?.() ?? null,
+    autoCancelAt: o.auto_cancel_at ?? o.accept_by ?? null,
+    refund: o.refund ? { status: (o.refund.status ?? "processing").toLowerCase(), amount: num(o.refund.amount) ?? num(o.total) ?? 0, note: o.refund.note ?? o.refund.message ?? null, by: o.refund.decided_by ?? null } : null,
   };
 };
 

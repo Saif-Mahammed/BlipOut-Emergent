@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Star, ImageOff, Check, Navigation } from "lucide-react";
+import { Star, ImageOff, Check, Navigation, Sparkles, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -8,16 +8,21 @@ import { api, errorMessage } from "@/lib/api";
 import { staticMap } from "@/lib/maps";
 import { Btn } from "@/components/Primitives";
 
-const STEP_OF = { pending: 0, placed: 0, new: 0, confirmed: 1, preparing: 2, ready_for_pickup: 2, out_for_delivery: 2, delivered: 3, picked_up: 3 };
+const STEP_OF = { pending: 0, placed: 0, new: 0, confirmed: 1, preparing: 2, ready_for_pickup: 2, out_for_delivery: 2, delivered: 3, picked_up: 3, completed: 3 };
 const SUBTEXT = {
   confirmed: "The store has your order",
   preparing: "The store is packing your items",
   ready_for_pickup: "Ready at the counter",
-  out_for_delivery: "On the way to you",
+  out_for_delivery: "The store is delivering it themselves",
 };
 
 export const Tracker = ({ order }) => {
-  if (order.status === "cancelled") return <p data-testid="tracker-cancelled" className="rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-700">This order was cancelled.</p>;
+  if (order.status === "cancelled") return (
+    <div data-testid="tracker-cancelled" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
+      <p className="font-semibold">Order cancelled{order.cancelledBy === "ai" ? " automatically by Blip AI" : order.cancelledBy === "store" ? " by the store" : ""}</p>
+      {order.cancelReason && <p className="mt-0.5 text-xs">{order.cancelReason}</p>}
+    </div>
+  );
   const pickup = order.fulfillment === "pickup";
   const idx = STEP_OF[order.status] ?? 0;
   const steps = [
@@ -126,9 +131,40 @@ export const RatingDialog = ({ order, open, onOpenChange, onDone }) => {
   );
 };
 
-const REASONS = ["Missing item", "Damaged item", "Wrong item", "Late delivery", "Quality issue", "Other"];
+const REASONS = ["Missing item", "Damaged item", "Wrong item", "Store didn't hand over", "Quality issue", "Other"];
 
-export const IssueSheet = ({ order, open, onOpenChange }) => {
+const REFUND_TONE = { approved: "bg-emerald-50 text-emerald-800", processed: "bg-emerald-50 text-emerald-800", completed: "bg-emerald-50 text-emerald-800", rejected: "bg-rose-50 text-rose-700", escalated: "bg-amber-50 text-amber-800" };
+
+export const AiOrderStatus = ({ order, onChanged }) => {
+  const [busy, setBusy] = useState(false);
+  const cancellable = ["pending", "placed", "new", "confirmed"].includes(order.status);
+  const cancel = async () => {
+    if (!window.confirm("Cancel this order? Blip AI will refund you automatically.")) return;
+    setBusy(true);
+    try { const d = await api.cancelOrder(order.id, { reason: "Cancelled by customer", by: "customer" }); toast.success(d?.refund?.amount ? `Cancelled · ₹${d.refund.amount} refund started` : "Order cancelled"); onChanged?.(); }
+    catch (e) { toast.error(errorMessage(e)); }
+    setBusy(false);
+  };
+  return (
+    <>
+      {order.refund && (
+        <div data-testid="refund-status" className={`flex items-start gap-2.5 rounded-xl p-3 text-sm ${REFUND_TONE[order.refund.status] || "bg-slate-50 text-slate-700"}`}>
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
+          <div><p className="font-semibold capitalize">Refund {order.refund.status} · ₹{order.refund.amount}</p>{order.refund.note && <p className="mt-0.5 text-xs opacity-90">{order.refund.note}</p>}</div>
+        </div>
+      )}
+      {cancellable && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3">
+          <p data-testid="autocancel-note" className="text-xs text-slate-600">{order.autoCancelAt ? `If the store doesn't accept by ${new Date(order.autoCancelAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}, Blip AI cancels and refunds you automatically.` : "Blip AI auto-cancels and refunds if the store doesn't accept in time."}</p>
+          <Btn data-testid="cancel-order-btn" variant="secondary" disabled={busy} onClick={cancel} className="h-9"><XCircle className="h-4 w-4" />{busy ? "Cancelling…" : "Cancel order"}</Btn>
+        </div>
+      )}
+    </>
+  );
+};
+
+export const IssueSheet = ({ order, open, onOpenChange, onDone }) => {
+  const [result, setResult] = useState(null);
   const [reason, setReason] = useState(REASONS[0]);
   const [text, setText] = useState("");
   const [refund, setRefund] = useState(true);
@@ -136,9 +172,9 @@ export const IssueSheet = ({ order, open, onOpenChange }) => {
   const submit = async () => {
     setBusy(true);
     try {
-      await api.createDispute({ order_id: order.id, reason, description: text, refund_requested: refund });
-      toast.success("Issue reported. We'll get back to you shortly.");
-      onOpenChange(false); setText("");
+      const d = await api.aiRefund({ order_id: order.id, reason, description: text, refund_requested: refund });
+      setResult({ decision: (d?.decision ?? d?.status ?? "escalated").toLowerCase(), amount: d?.amount ?? d?.refund?.amount ?? null, message: d?.message ?? d?.reply ?? null });
+      setText(""); onDone?.();
     } catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);
   };
@@ -146,9 +182,18 @@ export const IssueSheet = ({ order, open, onOpenChange }) => {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent data-testid="issue-drawer" side="bottom" className="mx-auto max-w-lg rounded-t-2xl border-slate-200">
         <SheetHeader className="text-left">
-          <SheetTitle className="text-lg font-semibold tracking-tight">Report an issue</SheetTitle>
+          <SheetTitle className="text-lg font-semibold tracking-tight">Report an issue · AI refunds</SheetTitle>
           <SheetDescription>Order #{order.code}</SheetDescription>
         </SheetHeader>
+        {result ? (
+          <div data-testid="ai-refund-result" className="mt-4 space-y-4">
+            <div className={`rounded-xl p-4 ${REFUND_TONE[result.decision] || "bg-slate-50 text-slate-700"}`}>
+              <p className="flex items-center gap-2 font-semibold capitalize"><Sparkles className="h-4 w-4" />Blip AI: {result.decision === "approved" ? `Refund approved${result.amount ? ` · ₹${result.amount}` : ""}` : result.decision === "rejected" ? "Refund not approved" : "Sent to our team for review"}</p>
+              {result.message && <p className="mt-1 text-sm">{result.message}</p>}
+            </div>
+            <Btn data-testid="ai-refund-done" onClick={() => { setResult(null); onOpenChange(false); }} className="w-full">Done</Btn>
+          </div>
+        ) : (
         <div className="mt-4 space-y-4">
           <div className="flex flex-wrap gap-2">
             {REASONS.map((r) => (
@@ -161,8 +206,10 @@ export const IssueSheet = ({ order, open, onOpenChange }) => {
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <Checkbox data-testid="issue-refund-checkbox" checked={refund} onCheckedChange={(v) => setRefund(!!v)} /> Request a refund
           </label>
-          <Btn data-testid="issue-submit-btn" disabled={busy || !text.trim()} onClick={submit} className="w-full">{busy ? "Submitting…" : "Submit"}</Btn>
+          <Btn data-testid="issue-submit-btn" disabled={busy || !text.trim()} onClick={submit} className="w-full">{busy ? "Blip AI is checking…" : "Submit to Blip AI"}</Btn>
+          <p className="text-center text-[11px] text-slate-400">Blip AI decides most refunds instantly using your order details.</p>
         </div>
+        )}
       </SheetContent>
     </Sheet>
   );

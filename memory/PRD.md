@@ -39,3 +39,7 @@ See API_CONTRACT.md.
 - Notifications bell (server poll 20s + local favourite-specials alerts, phone push via browser Notification API)
 - Thela route trail (route_point on each pin, animated dashed trail on map, "N stops today")
 - Store ratings & reviews dialog from card rating chip
+- No platform delivery tracking: store self-delivers; statuses end at "completed"; proof photos removed
+- AI: Blip AI chatbot (session-based, /api/ai/chat), AI auto-cancel countdown + customer cancel + store Decline with auto-refund, AI refund requests with instant decision UI
+- Single-scan product registration (camera → /api/ai/scan-product → editable form → add to inventory)
+- Backend how-to for all of it: /app/memory/BACKEND_SPEC.md

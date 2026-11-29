@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Plus, ScanLine } from "lucide-react";
+import ScanProduct from "@/components/store/ScanProduct";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api, asList, errorMessage } from "@/lib/api";
@@ -74,6 +75,7 @@ const AddProduct = ({ storeId, open, onOpenChange, onCreated }) => {
 export default function CatalogManager({ storeId }) {
   const products = useLoad(() => api.products({ storeId }).then((d) => asList(d, "products").map(toProduct)), [storeId], !!storeId);
   const [open, setOpen] = useState(false);
+  const [scan, setScan] = useState(false);
 
   const patch = async (p, body) => {
     const prev = products.data;
@@ -84,12 +86,14 @@ export default function CatalogManager({ storeId }) {
 
   return (
     <Panel testid="catalog-manager" title="Catalog" meta={products.data && `${products.data.length} products`}>
-      <div className="flex justify-end border-b border-slate-100 px-4 py-3">
-        <Btn data-testid="add-product-btn" onClick={() => setOpen(true)} disabled={!storeId} className="h-10"><Plus className="h-4 w-4" />Add Product</Btn>
+      <div className="flex flex-wrap justify-end gap-2 border-b border-slate-100 px-4 py-3">
+        <Btn data-testid="add-product-btn" variant="secondary" onClick={() => setOpen(true)} disabled={!storeId} className="h-10"><Plus className="h-4 w-4" />Add manually</Btn>
+        <Btn data-testid="scan-product-btn" onClick={() => setScan(true)} disabled={!storeId} className="h-10"><ScanLine className="h-4 w-4" />Scan to add</Btn>
       </div>
       {products.loading ? <ListSkeleton h="h-16" /> : products.error ? <div className="p-4"><ErrorState testid="catalog-error" message={products.error} onRetry={products.reload} /></div>
         : !products.data?.length ? <div className="p-4"><EmptyState testid="catalog-empty" title="No products yet" text="Add your first product to start selling." /></div>
         : <ul className="divide-y divide-slate-100">{products.data.map((p) => <Row key={`${p.id}-${p.price}-${p.mrp}`} p={p} onPatch={patch} />)}</ul>}
+      <ScanProduct storeId={storeId} open={scan} onOpenChange={setScan} onCreated={products.reload} />
       <AddProduct storeId={storeId} open={open} onOpenChange={setOpen} onCreated={products.reload} />
     </Panel>
   );

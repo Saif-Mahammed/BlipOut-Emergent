@@ -49,6 +49,8 @@
     .float-b { animation: floaty 6s ease-in-out -2s infinite; }
     .marquee { animation: marquee 32s linear infinite; }
     @keyframes floaty { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+    .scan-line { animation: scan 1.6s ease-in-out infinite alternate; top: 1.5rem; }
+    @keyframes scan { to { top: calc(100% - 1.5rem) } }
     .route-dash { animation: dash 1.2s linear infinite; }
     @keyframes dash { to { stroke-dashoffset: -22 } }
     @keyframes ring { 0%,100% { transform: rotate(0) } 20% { transform: rotate(14deg) } 40% { transform: rotate(-12deg) } 60% { transform: rotate(8deg) } 80% { transform: rotate(-4deg) } }

@@ -11,11 +11,11 @@ const BUCKETS = {
   new: (s) => NEW.includes(s),
   preparing: (s) => s === "preparing",
   moving: (s) => s === "out_for_delivery" || s === "ready_for_pickup",
-  done: (s) => ["delivered", "picked_up", "cancelled"].includes(s),
+  done: (s) => ["delivered", "picked_up", "completed", "cancelled"].includes(s),
 };
 const NEXT = {
-  delivery: { new: ["preparing", "Accept Order"], preparing: ["out_for_delivery", "Mark Out for Delivery"], out_for_delivery: ["delivered", "Mark Delivered"] },
-  pickup: { new: ["preparing", "Accept Order"], preparing: ["ready_for_pickup", "Mark Ready for Pickup"], ready_for_pickup: ["picked_up", "Mark Picked Up"] },
+  delivery: { new: ["preparing", "Accept Order"], preparing: ["out_for_delivery", "Sent Out (my delivery)"], out_for_delivery: ["completed", "Mark Completed"] },
+  pickup: { new: ["preparing", "Accept Order"], preparing: ["ready_for_pickup", "Mark Ready for Pickup"], ready_for_pickup: ["completed", "Mark Picked Up"] },
 };
 
 const OrderCard = ({ o, onChanged }) => {
@@ -23,7 +23,7 @@ const OrderCard = ({ o, onChanged }) => {
   const [photo, setPhoto] = useState(null);
   const kind = o.fulfillment === "pickup" ? "pickup" : "delivery";
   const next = NEXT[kind][NEW.includes(o.status) ? "new" : o.status];
-  const needsProof = next?.[0] === "delivered";
+  const needsProof = false;
 
   const advance = async () => {
     setBusy(true);
@@ -44,6 +44,8 @@ const OrderCard = ({ o, onChanged }) => {
         <StatusBadge status={o.status} />
         <span className="ml-auto text-xs text-slate-400">{when(o.createdAt)}</span>
       </div>
+      {NEW.includes(o.status) && o.autoCancelAt && <p data-testid={`autocancel-${o.id}`} className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">Accept by {new Date(o.autoCancelAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })} — Blip AI auto-cancels &amp; refunds after that</p>}
+      {o.status === "cancelled" && o.cancelReason && <p className="text-xs text-rose-700">Cancelled{o.cancelledBy === "ai" ? " by Blip AI" : ""}: {o.cancelReason}</p>}
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <span className="text-slate-600">{o.items.map((i) => `${i.qty}× ${i.name}`).join(", ") || "—"}</span>
         <span className="font-semibold tabular-nums text-slate-900">{inr(o.total)}</span>
@@ -68,6 +70,14 @@ const OrderCard = ({ o, onChanged }) => {
               <Camera className="h-4 w-4" /><span className="max-w-[160px] truncate">{photo ? photo.name : "Add proof photo"}</span>
               <input data-testid={`proof-input-${o.id}`} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
             </label>
+          )}
+          {NEW.includes(o.status) && (
+            <Btn data-testid={`decline-${o.id}`} variant="secondary" disabled={busy} className="h-10" onClick={async () => {
+              setBusy(true);
+              try { const d = await api.cancelOrder(o.id, { reason: "Declined by store", by: "store" }); toast.success(d?.refund ? "Declined — customer auto-refunded" : "Order declined"); onChanged(); }
+              catch (e) { toast.error(errorMessage(e)); }
+              setBusy(false);
+            }}>Decline</Btn>
           )}
           <Btn data-testid={`advance-${o.id}`} disabled={busy || (needsProof && !photo)} onClick={advance} className="h-10">{busy ? "Updating…" : next[1]}</Btn>
         </div>

@@ -39,6 +39,7 @@ export const STATUS = {
   ready_for_pickup: ["Ready for pickup", "amber"],
   out_for_delivery: ["Out for delivery", "amber"],
   delivered: ["Delivered", "emerald"],
+  completed: ["Completed", "emerald"],
   picked_up: ["Picked up", "emerald"],
   cancelled: ["Cancelled", "rose"],
 };

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, BellRing, Package, Flame, MessageCircle, Star, Info } from "lucide-react";
+import { Bell, BellRing, Package, Flame, MessageCircle, Star, Info, Sparkles, XCircle } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAuth } from "@/context/AuthContext";
 import { useShop } from "@/context/ShopContext";
@@ -8,7 +8,7 @@ import { api, asList } from "@/lib/api";
 import { toNote } from "@/lib/normalize";
 import { when } from "@/components/Dash";
 
-const ICON = { order: Package, special: Flame, community: MessageCircle, review: Star };
+const ICON = { refund: Sparkles, cancel: XCircle, ai: Sparkles, order: Package, special: Flame, community: MessageCircle, review: Star };
 const canPush = typeof window !== "undefined" && "Notification" in window;
 
 export default function NotificationBell({ dark = false }) {

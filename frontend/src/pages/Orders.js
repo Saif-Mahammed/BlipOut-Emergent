@@ -6,9 +6,9 @@ import { useAuth } from "@/context/AuthContext";
 import { api, asList, errorMessage } from "@/lib/api";
 import { toOrder, inr } from "@/lib/normalize";
 import { StatusBadge, ErrorState, EmptyState, Btn } from "@/components/Primitives";
-import { Tracker, MapPreview, ProofViewer, RatingDialog, IssueSheet, NavigateToStore } from "@/components/OrderParts";
+import { Tracker, MapPreview, RatingDialog, IssueSheet, NavigateToStore, AiOrderStatus } from "@/components/OrderParts";
 
-const FINAL = ["delivered", "picked_up", "cancelled"];
+const FINAL = ["delivered", "picked_up", "completed", "cancelled"];
 const when = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
 
 const OrderDetail = ({ id }) => {
@@ -27,7 +27,7 @@ const OrderDetail = ({ id }) => {
 
   if (error && !order) return <ErrorState testid="order-error" message={error} onRetry={load} />;
   if (!order) return <Skeleton className="h-[480px] rounded-2xl bg-slate-200/70" />;
-  const finished = ["delivered", "picked_up"].includes(order.status);
+  const finished = ["delivered", "picked_up", "completed"].includes(order.status);
 
   return (
     <div data-testid="order-detail" className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-card p-5">
@@ -41,7 +41,8 @@ const OrderDetail = ({ id }) => {
       <Tracker order={order} />
       <NavigateToStore order={order} />
       {order.fulfillment === "delivery" && <MapPreview order={order} />}
-      {order.fulfillment === "delivery" && <ProofViewer url={order.proofUrl} />}
+      {order.fulfillment === "delivery" && <p data-testid="store-delivery-note" className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">This store delivers by itself — call them directly for drop-off timing.</p>}
+      <AiOrderStatus order={order} onChanged={load} />
       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
         {order.items.map((i, k) => (
           <li key={k} className="flex justify-between px-3 py-2 text-sm"><span className="text-slate-700">{i.qty} × {i.name}</span><span className="tabular-nums text-slate-900">{inr(i.qty * i.price)}</span></li>
@@ -50,10 +51,10 @@ const OrderDetail = ({ id }) => {
       </ul>
       <div className="grid gap-2 sm:grid-cols-2">
         <Btn data-testid="rate-order-btn" disabled={!finished} onClick={() => setRateOpen(true)}><Star className="h-4 w-4" />{order.rating ? `Rated ${order.rating}/5` : "Rate order"}</Btn>
-        <Btn data-testid="report-issue-btn" variant="secondary" onClick={() => setIssueOpen(true)}><LifeBuoy className="h-4 w-4" />Report issue / Refund</Btn>
+        <Btn data-testid="report-issue-btn" variant="secondary" onClick={() => setIssueOpen(true)}><LifeBuoy className="h-4 w-4" />Ask Blip AI for refund</Btn>
       </div>
       <RatingDialog order={order} open={rateOpen} onOpenChange={setRateOpen} onDone={load} />
-      <IssueSheet order={order} open={issueOpen} onOpenChange={setIssueOpen} />
+      <IssueSheet order={order} open={issueOpen} onOpenChange={setIssueOpen} onDone={load} />
     </div>
   );
 };
