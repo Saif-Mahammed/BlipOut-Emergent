@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,111 +6,38 @@
 
 @layer base {
     :root {
-        --background: 40 40% 99%;
-        --foreground: 20 14% 7%;
+        --background: 210 40% 98%;
+        --foreground: 222 47% 11%;
         --card: 0 0% 100%;
-        --card-foreground: 20 14% 7%;
+        --card-foreground: 222 47% 11%;
         --popover: 0 0% 100%;
-        --popover-foreground: 20 14% 7%;
-        --primary: 22 95% 52%;
+        --popover-foreground: 222 47% 11%;
+        --primary: 222 47% 11%;
         --primary-foreground: 0 0% 100%;
-        --secondary: 36 45% 96%;
-        --secondary-foreground: 20 14% 10%;
-        --muted: 36 35% 95%;
-        --muted-foreground: 25 8% 40%;
-        --accent: 34 100% 95%;
-        --accent-foreground: 20 85% 38%;
+        --secondary: 210 40% 96%;
+        --secondary-foreground: 222 47% 11%;
+        --muted: 210 40% 96%;
+        --muted-foreground: 215 16% 47%;
+        --accent: 210 40% 96%;
+        --accent-foreground: 222 47% 11%;
         --destructive: 350 89% 60%;
         --destructive-foreground: 0 0% 100%;
-        --border: 30 25% 90%;
-        --input: 30 25% 90%;
-        --ring: 22 95% 52%;
+        --border: 214 32% 91%;
+        --input: 214 32% 91%;
+        --ring: 222 47% 11%;
         --radius: 1rem;
     }
-    .dark {
-        --background: 20 14% 5%;
-        --foreground: 36 30% 96%;
-        --card: 20 12% 9%;
-        --card-foreground: 36 30% 96%;
-        --popover: 20 12% 9%;
-        --popover-foreground: 36 30% 96%;
-        --primary: 28 96% 58%;
-        --primary-foreground: 0 0% 100%;
-        --secondary: 20 10% 14%;
-        --secondary-foreground: 36 30% 96%;
-        --muted: 20 10% 14%;
-        --muted-foreground: 30 10% 65%;
-        --accent: 24 40% 14%;
-        --accent-foreground: 36 95% 70%;
-        --destructive: 350 80% 55%;
-        --destructive-foreground: 0 0% 100%;
-        --border: 20 10% 17%;
-        --input: 20 10% 17%;
-        --ring: 28 96% 58%;
-    }
-}
-
-@layer base {
     * { @apply border-border; }
-    html { scroll-behavior: smooth; }
+    html { -webkit-tap-highlight-color: transparent; }
     body {
         @apply bg-background text-foreground antialiased;
-        font-family: 'Instrument Sans', sans-serif;
-        transition: background-color .3s ease, color .3s ease;
+        font-family: 'Geist', ui-sans-serif, system-ui, sans-serif;
+        font-feature-settings: "ss01", "cv11";
     }
-    h1, h2, h3, h4, .font-display { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.025em; font-optical-sizing: auto; }
-    body { font-feature-settings: "ss01", "cv11"; text-rendering: optimizeLegibility; }
-    ::selection { background: hsl(var(--primary) / .25); }
-    body::after {
-        content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: .035;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
+    ::selection { background: rgba(15, 23, 42, .12); }
 }
-
-@layer utilities {
-    .font-serif-i { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; padding-right: .06em; }
-    .has-custom-cursor, .has-custom-cursor * { cursor: none !important; }
-    .has-custom-cursor input, .has-custom-cursor textarea { cursor: text !important; }
-    .cursor-dot, .cursor-ring { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 9999; border-radius: 9999px; will-change: transform; }
-    .cursor-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: hsl(var(--primary)); }
-    .cursor-ring {
-        width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 1.5px solid hsl(var(--primary) / .7);
-        transition: width .25s ease, height .25s ease, margin .25s ease, background-color .25s ease, border-color .25s ease;
-    }
-    .cursor-ring.is-hover { width: 60px; height: 60px; margin: -30px 0 0 -30px; background: hsl(var(--primary) / .12); border-color: hsl(var(--primary)); }
-    .cursor-ring.is-down { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
-    .cursor-glow {
-        background:
-            radial-gradient(520px circle at var(--x, 70%) var(--y, 20%), hsl(var(--primary) / .13), transparent 60%),
-            radial-gradient(900px circle at calc(var(--x, 70%) * .6) calc(var(--y, 20%) * .6 + 200px), rgba(251, 191, 36, .09), transparent 65%);
-    }
-    .text-electric {
-        background: linear-gradient(100deg, #ea580c 0%, #f59e0b 50%, #eab308 100%);
-        -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .bg-electric { background: linear-gradient(135deg, #ea580c 0%, #f97316 45%, #f59e0b 100%); }
-    .shadow-electric { box-shadow: 0 12px 36px -8px hsl(var(--primary) / .55); }
-    .marquee { animation: marquee 28s linear infinite; }
-    .dot { animation: dot 1.2s ease-in-out infinite; }
-    .ring-pulse::before {
-        content: ""; position: absolute; inset: 0; border-radius: 9999px; background: hsl(var(--primary));
-        animation: ring 2.4s ease-out infinite; z-index: -1;
-    }
-}
-@keyframes marquee { to { transform: translateX(-50%); } }
-@keyframes dot { 0%,80%,100% { transform: translateY(0); opacity: .4 } 40% { transform: translateY(-4px); opacity: 1 } }
-@keyframes ring { 0% { transform: scale(1); opacity: .45 } 100% { transform: scale(1.6); opacity: 0 } }
 
 @layer utilities {
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { scrollbar-width: none; }
-    .glow-bg { background: radial-gradient(60% 60% at 70% 0%, hsl(var(--primary) / .14) 0%, transparent 70%); }
-    .grid-bg {
-        background-image: linear-gradient(hsl(var(--border) / .6) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--border) / .6) 1px, transparent 1px);
-        background-size: 44px 44px;
-        mask-image: radial-gradient(ellipse at top, black 20%, transparent 70%);
-    }
 }
-
-@keyframes blink-pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
-.blink { animation: blink-pulse 1.4s ease-in-out infinite; }

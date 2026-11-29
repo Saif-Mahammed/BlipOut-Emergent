@@ -1,19 +1,19 @@
 import "@/App.css";
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/context/AuthContext";
 import { ShopProvider } from "@/context/ShopContext";
-import Header from "@/components/Header";
-import CartSheet from "@/components/CartSheet";
-import CheckoutDialog from "@/components/CheckoutDialog";
-import BlipAI from "@/components/BlipAI";
-import Footer from "@/components/Footer";
-import CursorGlow from "@/components/CursorGlow";
-import { ScrollProgress } from "@/components/Motion";
+import TopBar from "@/components/TopBar";
+import BottomTabs from "@/components/BottomTabs";
+import CartDrawer from "@/components/CartDrawer";
+import TopupModal from "@/components/TopupModal";
+import LocationPicker from "@/components/LocationPicker";
 import Home from "@/pages/Home";
-import Shop from "@/pages/Shop";
-import Deals from "@/pages/Deals";
+import Orders from "@/pages/Orders";
+import Login from "@/pages/Login";
+import Account from "@/pages/Account";
+import RolePlaceholder from "@/pages/RolePlaceholder";
 
 const ScrollTop = () => {
   const { pathname } = useLocation();
@@ -23,31 +23,33 @@ const ScrollTop = () => {
 
 function App() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="blipout-theme">
-      <BrowserRouter>
+    <BrowserRouter>
+      <AuthProvider>
         <ShopProvider>
           <ScrollTop />
-          <div className="relative min-h-screen">
-            <ScrollProgress />
-            <CursorGlow />
-            <Header />
-            <main className="relative pb-16 sm:pb-0">
+          <div className="min-h-screen bg-[#F8FAFC] text-slate-600">
+            <TopBar />
+            <main>
               <Routes>
                 <Route path="/" element={<Home />} />
-                <Route path="/shop" element={<Shop />} />
-                <Route path="/deals" element={<Deals />} />
+                <Route path="/orders" element={<Orders />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/account" element={<Account />} />
+                <Route path="/store" element={<RolePlaceholder title="Store dashboard" testid="page-store" />} />
+                <Route path="/driver" element={<RolePlaceholder title="Driver app" testid="page-driver" />} />
+                <Route path="/admin" element={<RolePlaceholder title="Admin console" testid="page-admin" />} />
                 <Route path="*" element={<Home />} />
               </Routes>
             </main>
-            <Footer />
-            <CartSheet />
-            <CheckoutDialog />
-            <BlipAI />
-            <Toaster position="top-center" richColors />
+            <BottomTabs />
+            <CartDrawer />
+            <TopupModal />
+            <LocationPicker />
+            <Toaster position="top-center" theme="light" toastOptions={{ className: "rounded-xl border-slate-200" }} />
           </div>
         </ShopProvider>
-      </BrowserRouter>
-    </ThemeProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 
