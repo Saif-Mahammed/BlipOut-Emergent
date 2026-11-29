@@ -11,6 +11,16 @@ http.interceptors.request.use((cfg) => {
 });
 
 const data = (p) => p.then((r) => r.data?.data ?? r.data);
+const idempotencyKey = () => globalThis.crypto?.randomUUID?.() || `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const withIdempotency = (key) => ({ headers: { "Idempotency-Key": key } });
+const localCheckoutKeys = new Map();
+const normalizeProfile = (profile = {}) => ({ ...profile, id: profile.id || profile.userId, role: profile.default_role || profile.role || "customer" });
+
+function checkoutKeyFor(groups) {
+  const canonical = JSON.stringify(groups || []);
+  if (!localCheckoutKeys.has(canonical)) localCheckoutKeys.set(canonical, idempotencyKey());
+  return localCheckoutKeys.get(canonical);
+}
 
 export const errorMessage = (e) => {
   if (!e?.response) return "Can't reach BlipOut servers right now. Please try again shortly.";
@@ -25,34 +35,89 @@ export const asList = (d, ...keys) => {
 };
 
 export const api = {
-  verifyWidgetOtp: (accessToken) => data(http.post("/api/auth/verify-widget-otp", { accessToken })),
-  session: () => data(http.get("/api/session")),
-  stores: (params) => data(http.get("/api/stores", { params })),
-  store: (id) => data(http.get(`/api/stores/${id}`)),
-  products: (params) => data(http.get("/api/products", { params })),
-  getCart: () => data(http.get("/api/cart")),
-  saveCart: (body) => data(http.post("/api/cart", body)),
-  createRazorpayOrder: (body) => data(http.post("/api/razorpay/create-order", body)),
-  verifyRazorpay: (body) => data(http.post("/api/razorpay/verify", body)),
-  createOrder: (body) => data(http.post("/api/orders", body)),
-  orders: () => data(http.get("/api/orders")),
-  order: (id) => data(http.get(`/api/orders/${id}`)),
-  rateOrder: (id, body) => data(http.post(`/api/orders/${id}/rating`, body)),
-  wallet: () => data(http.get("/api/wallet")),
-  topupWallet: (body) => data(http.post("/api/wallet/topup", body)),
-  createDispute: (body) => data(http.post("/api/disputes", body)),
-  updateStore: (id, body) => data(http.patch(`/api/stores/${id}`, body)),
-  storeOrders: (storeId) => data(http.get("/api/orders", { params: { storeId } })),
-  updateOrderStatus: (id, status) => data(http.patch(`/api/orders/${id}/status`, { status })),
+  verifyWidgetOtp: async (accessToken) => {
+    const result = await data(http.post("/api/v1/auth/verify-widget-otp", { accessToken }));
+    return { ...result, user: normalizeProfile(result.user || result.profile) };
+  },
+  session: async () => {
+    const result = await data(http.get("/api/v1/profile/bootstrap"));
+    const profile = result.profile || result.user || result;
+    const store = result.stores?.[0];
+    return { ...result, user: normalizeProfile({
+      ...profile,
+      store_id: profile.store_id || store?.id,
+      store: profile.store || store,
+    }) };
+  },
+  stores: async (params) => {
+    const result = await data(http.get("/api/v1/public/stores", { params: { ...params, lon: params?.lon ?? params?.lng } }));
+    const stores = result?.data?.map((store) => ({ ...store, name: store.name || store.business_name })) || result?.stores;
+    return stores ? { ...result, stores, data: stores } : result;
+  },
+  store: async (id) => {
+    const result = await data(http.get("/api/v1/stores/mine"));
+    const stores = Array.isArray(result) ? result : result.stores || result.data || [];
+    const store = stores.find((item) => String(item.id) === String(id)) || null;
+    return { store: store && { ...store, name: store.name || store.business_name } };
+  },
+  products: async (params) => {
+    if (!params?.storeId) return data(http.get("/api/v1/public/products", { params }));
+    try {
+      return await data(http.get("/api/v1/products", { params }));
+    } catch (error) {
+      if (![401, 403].includes(error?.response?.status)) throw error;
+      return data(http.get("/api/v1/public/products", { params }));
+    }
+  },
+  getCart: () => data(http.get("/api/v1/cart")),
+  saveCart: (body) => data(http.put("/api/v1/cart", body)),
+  createRazorpayOrder: async (body) => {
+    const key = checkoutKeyFor(body.groups);
+    const order = await data(http.post("/api/v1/payments/razorpay/create-order", body, withIdempotency(key)));
+    return { ...order, id: order.id || order.orderId, key: order.key || order.keyId, checkoutSessionId: order.checkoutSessionId };
+  },
+  verifyRazorpay: async (body) => {
+    const result = await data(http.post("/api/v1/payments/razorpay/verify", body));
+    if (body.groups) localCheckoutKeys.delete(JSON.stringify(body.groups));
+    return result.order ? result : { ...result, order: result.orders?.[0] || null };
+  },
+  createOrder: async (body) => {
+    if (!body.groups) return data(http.post("/api/v1/orders", body));
+    const result = await data(http.post("/api/v1/orders/checkout", body, withIdempotency(checkoutKeyFor(body.groups))));
+    localCheckoutKeys.delete(JSON.stringify(body.groups));
+    return result;
+  },
+  orders: () => data(http.get("/api/v1/orders")),
+  order: (id) => data(http.get(`/api/v1/orders/${id}`)),
+  rateOrder: (id, body) => data(http.post("/api/v1/engagement/reviews", { ...body, orderId: id })),
+  wallet: () => data(http.get("/api/v1/wallet")),
+  topupWallet: async (body) => {
+    const order = await data(http.post("/api/v1/payments/razorpay/create-order", body));
+    return { ...order, id: order.id || order.orderId, key: order.key || order.keyId };
+  },
+  createDispute: (body) => data(http.post("/api/v1/disputes", {
+    orderId: body.orderId || body.order_id,
+    disputeType: body.disputeType || body.reason || "order_issue",
+    description: [body.description, body.refund_requested ? "Refund requested." : ""].filter(Boolean).join("\n"),
+  })),
+  updateStore: (id, body) => data(http.patch(`/api/v1/stores/${id}`, {
+    ...body,
+    isOpen: body.isOpen ?? body.is_open,
+    deliveryEnabled: body.deliveryEnabled ?? body.delivery_enabled,
+    pickupEnabled: body.pickupEnabled ?? body.pickup_enabled,
+  })),
+  storeOrders: (storeId) => data(http.get("/api/v1/orders", { params: { storeId } })),
+  updateOrderStatus: (id, status) => data(http.patch(`/api/v1/orders/${id}/status`, { status })),
   uploadProof: (id, file) => {
     const fd = new FormData();
-    fd.append("photo", file);
-    return data(http.post(`/api/orders/${id}/proof`, fd));
+    fd.append("file", file);
+    fd.append("proofType", "handover_photo");
+    return data(http.post(`/api/v1/orders/${id}/proofs`, fd));
   },
-  createProduct: (body) => data(http.post("/api/products", body)),
-  updateProduct: (id, body) => data(http.patch(`/api/products/${id}`, body)),
-  settlements: (storeId) => data(http.get(`/api/stores/${storeId}/settlements`)),
-  storeDisputes: (storeId) => data(http.get("/api/disputes", { params: { storeId } })),
+  createProduct: (body) => data(http.post("/api/v1/products", body)),
+  updateProduct: (id, body) => data(http.patch(`/api/v1/products/${id}`, body)),
+  settlements: (storeId) => data(http.get(`/api/v1/stores/${storeId}/payout-setup`)),
+  storeDisputes: (storeId) => data(http.get("/api/v1/disputes", { params: { storeId } })),
   adminOverview: () => data(http.get("/api/admin/overview")),
   adminStores: () => data(http.get("/api/admin/stores")),
   adminUpdateStore: (id, body) => data(http.patch(`/api/admin/stores/${id}`, body)),
