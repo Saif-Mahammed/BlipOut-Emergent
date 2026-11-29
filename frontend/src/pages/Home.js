@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Wifi, RefreshCw, LayoutGrid, Clock, Bike, Store as StoreIcon, ShoppingBasket, Cross, Croissant, Apple, Package, Radio, ShoppingBag } from "lucide-react";
+import { MapPin, Wifi, RefreshCw, LayoutGrid, Clock, Bike, Store as StoreIcon, ShoppingBasket, Cross, Croissant, Apple, Package, Radio, ShoppingBag, Heart } from "lucide-react";
+import useLoad from "@/lib/useLoad";
+import { useRegion } from "@/lib/region";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useShop } from "@/context/ShopContext";
 import { api, asList, errorMessage } from "@/lib/api";
@@ -37,6 +39,7 @@ const Chip = ({ active, onClick, children, testid, icon: Icon }) => (
 
 const QUICK = [
   ["all", "All", LayoutGrid, () => true],
+  ["favs", "Favourites", Heart, (s, favs) => favs.includes(s.id)],
   ["shops", "Shops", StoreIcon, (s) => s.vendorType !== "thela"],
   ["thelas", "Thelas", Radio, (s) => s.vendorType === "thela"],
   ["open", "Open Now", Clock, (s) => s.isOpen],
@@ -63,7 +66,8 @@ const Section = ({ title, meta, children }) => (
 );
 
 export default function Home() {
-  const { location, setLocationOpen, search } = useShop();
+  const { location, setLocationOpen, search, favs } = useShop();
+  const region = useRegion();
   const q = useDebounced(search.trim());
   const [storeId, setStoreId] = useState(null);
   const [category, setCategory] = useState("all");
@@ -72,14 +76,15 @@ export default function Home() {
   const center = useMemo(() => (location?.lat != null ? { lat: location.lat, lng: location.lng } : null), [location?.lat, location?.lng]);
   const hasLoc = location?.lat != null;
 
-  const stores = useFetch(() => api.stores({ lat: location.lat, lng: location.lng }).then((d) => asList(d, "stores").map(toStore)), [location?.lat, location?.lng], hasLoc);
+  const stores = useLoad(() => api.stores({ lat: location.lat, lng: location.lng }).then((d) => asList(d, "stores").map(toStore)), [location?.lat, location?.lng], hasLoc, 30000);
   const products = useFetch(() => api.products({ storeId: storeId || undefined, q: q || undefined }).then((d) => asList(d, "products").map(toProduct)), [storeId, q], hasLoc && stores.data?.length > 0);
 
   const storeMap = useMemo(() => Object.fromEntries((stores.data || []).map((s) => [s.id, s])), [stores.data]);
   const shownStores = useMemo(() => {
     const test = QUICK.find((x) => x[0] === quick)[3];
-    return (stores.data || []).filter((s) => test(s) && (category === "all" || inCat(s.category, category)));
-  }, [stores.data, quick, category]);
+    return (stores.data || []).filter((s) => test(s, favs) && (category === "all" || inCat(s.category, category)))
+      .sort((a, b) => favs.includes(b.id) - favs.includes(a.id));
+  }, [stores.data, quick, category, favs]);
   const nearby = useMemo(() => (products.data || []).filter((p) => storeId || !p.storeId || !stores.data || storeMap[p.storeId]), [products.data, storeId, stores.data, storeMap]);
   const visible = category === "all" ? nearby : nearby.filter((p) => inCat(p.category, category));
 
@@ -92,6 +97,7 @@ export default function Home() {
       </div>
 
       <div className="mt-8 max-w-2xl">
+        <p data-testid="region-greet" className="notranslate mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">{region.greet} · {region.badge}{region.city ? ` · ${region.city}` : ""}</p>
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">Discover local stores around you.</h1>
         <p className="mt-3 text-sm text-slate-500 sm:text-base">Browse nearby neighborhood shops, check live availability, and get instant directions—or order for pickup and delivery.</p>
       </div>
@@ -123,10 +129,10 @@ export default function Home() {
                 <span className="relative grid h-10 w-10 place-items-center rounded-full bg-slate-100"><Wifi className="h-5 w-5 text-slate-500" /></span>
                 <p className="mt-4 text-sm font-semibold text-slate-900">Connecting to BlipOut stores...</p>
                 <p className="mt-1 max-w-sm text-sm text-slate-500">{stores.error ? "We couldn't reach nearby stores right now." : "No stores are listed around this location yet."}</p>
-                <Btn data-testid="stores-retry-btn" onClick={stores.retry} className="mt-5 h-10"><RefreshCw className="h-4 w-4" />Retry</Btn>
+                <Btn data-testid="stores-retry-btn" onClick={stores.reload} className="mt-5 h-10"><RefreshCw className="h-4 w-4" />Retry</Btn>
               </div>
             ) : !shownStores.length ? (
-              <EmptyState testid="stores-filter-empty" title="No stores match these filters" action={<button data-testid="clear-filters-btn" onClick={() => { setQuick("all"); setCategory("all"); }} className="mt-4 text-sm font-semibold text-slate-900 underline-offset-4 hover:underline">Clear filters</button>} />
+              <EmptyState testid="stores-filter-empty" title={quick === "favs" ? "No favourites yet" : "No stores match these filters"} text={quick === "favs" ? "Tap the heart on any shop or thela to save it here." : undefined} action={<button data-testid="clear-filters-btn" onClick={() => { setQuick("all"); setCategory("all"); }} className="mt-4 text-sm font-semibold text-slate-900 underline-offset-4 hover:underline">Clear filters</button>} />
             ) : view === "map" ? (
               <StoreMap center={center} stores={shownStores} onBrowse={(id) => { setStoreId(id); setView("list"); }} />
             ) : (

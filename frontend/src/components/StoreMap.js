@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { MapPin, Radio, Store, Navigation } from "lucide-react";
 import { loadMaps, MAPS_KEY } from "@/lib/maps";
-import { directionsUrl, VendorBadge, OpenBadge } from "@/components/Cards";
+import { directionsUrl, VendorBadge, OpenBadge, FavButton } from "@/components/Cards";
+import { SpecialsStrip } from "@/components/Specials";
 
 const GoogleMap = ({ center, stores, onPick }) => {
   const el = useRef(null);
@@ -60,11 +61,14 @@ export default function StoreMap({ center, stores, onBrowse }) {
       </div>
       {!pinned && <p className="absolute inset-x-0 top-4 mx-auto w-fit rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-card">No pinned locations yet</p>}
       {picked && (
-        <div data-testid="map-card" className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3.5 shadow-card-hover backdrop-blur sm:left-auto sm:w-96">
+        <div data-testid="map-card" className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3.5 shadow-card-hover backdrop-blur animate-in fade-in slide-in-from-bottom-2 duration-300 sm:left-auto sm:w-96">
+          {picked.image && <img src={picked.image} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />}
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-slate-900">{picked.name}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5"><VendorBadge type={picked.vendorType} /><OpenBadge open={picked.isOpen} /></div>
           </div>
+          <FavButton id={picked.id} className="ring-1 ring-slate-200" />
+          <div className="w-full empty:hidden"><SpecialsStrip s={picked} max={4} testid="map-card-specials" /></div>
           <div className="flex gap-2">
             <a data-testid="map-directions" href={directionsUrl(picked.lat, picked.lng)} target="_blank" rel="noreferrer" className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white hover:bg-slate-800" aria-label="Get directions"><Navigation className="h-4 w-4" /></a>
             <button data-testid="map-browse" onClick={() => onBrowse(picked.id)} className="h-10 rounded-xl border border-slate-200 bg-slate-100 px-3 text-sm font-semibold text-slate-900 hover:bg-slate-200">Browse</button>

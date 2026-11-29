@@ -60,6 +60,17 @@ export const api = {
   adminUpdateStore: (id, body) => data(http.patch(`/api/admin/stores/${id}`, body)),
   adminDisputes: () => data(http.get("/api/admin/disputes")),
   resolveDispute: (id, body) => data(http.post(`/api/admin/disputes/${id}/resolve`, body)),
+  uploadStoreCover: (id, file) => {
+    const fd = new FormData();
+    fd.append("photo", file);
+    return data(http.post(`/api/stores/${id}/cover`, fd));
+  },
+  favorites: () => data(http.get("/api/favorites")),
+  addFavorite: (storeId) => data(http.post("/api/favorites", { store_id: storeId })),
+  removeFavorite: (storeId) => data(http.delete(`/api/favorites/${storeId}`)),
+  community: (params) => data(http.get("/api/community", { params })),
+  createPost: (body) => data(http.post("/api/community", body)),
+  likePost: (id) => data(http.post(`/api/community/${id}/like`)),
 };
 
 const scripts = {};

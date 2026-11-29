@@ -5,7 +5,9 @@ export const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximum
 export const toStore = (s = {}) => ({
   id: String(s.id ?? s._id ?? ""),
   name: s.name ?? s.title ?? "Store",
-  image: s.image ?? s.image_url ?? s.logo ?? s.logo_url ?? null,
+  image: s.cover_url ?? s.cover_image ?? s.cover ?? s.image ?? s.image_url ?? s.logo ?? s.logo_url ?? null,
+  specials: (Array.isArray(s.specials) ? s.specials : []).map((x) => ({ name: x.name ?? x.title ?? "", price: num(x.price) })).filter((x) => x.name),
+  specialsUpdatedAt: s.specials_updated_at ?? null,
   category: s.category ?? s.type ?? null,
   eta: num(s.eta ?? s.eta_minutes ?? s.delivery_eta),
   rating: num(s.rating ?? s.avg_rating),
@@ -88,6 +90,20 @@ export const toSettlement = (s = {}) => ({
   period: s.period ?? s.date ?? s.created_at ?? null,
   orders: num(s.order_count ?? s.orders),
 });
+
+export const toPost = (p = {}) => ({
+  id: String(p.id ?? p._id ?? ""),
+  text: p.text ?? p.body ?? p.message ?? "",
+  kind: (p.kind ?? p.type ?? "tip").toLowerCase(),
+  author: p.author?.name ?? p.author_name ?? p.user?.name ?? "Neighbour",
+  area: p.area ?? p.locality ?? null,
+  storeName: p.store?.name ?? p.store_name ?? null,
+  likes: num(p.likes ?? p.like_count) ?? 0,
+  liked: !!(p.liked ?? p.liked_by_me),
+  createdAt: p.created_at ?? p.createdAt ?? null,
+});
+
+export const todaysSpecials = (s) => (s?.specials?.length && (!s.specialsUpdatedAt || isToday(s.specialsUpdatedAt)) ? s.specials : []);
 
 export const isToday = (d) => d && new Date(d).toDateString() === new Date().toDateString();
 export const pickUser = (d = {}) => d.user ?? d.profile ?? (d.role ? d : null);

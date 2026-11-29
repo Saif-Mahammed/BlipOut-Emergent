@@ -29,3 +29,9 @@ All calls: `Authorization: Bearer <token>`. Responses may be wrapped in `{data: 
 
 - PATCH /api/profile `{name, role:"customer"}` (NEW — needed to save customer names)
 - POST /api/stores `{name, vendor_type:"shop"|"thela", owner_name, pickup_enabled, delivery_enabled, lat?, lng?, location_updated_at?}`; stores should return `vendor_type`, `lat`, `lng`
+
+## Added (Nov 2026) — needed on server for new features
+- POST /api/stores/:id/cover (multipart field `photo`) → { cover_url }
+- PATCH /api/stores/:id { specials: [{name, price}], specials_updated_at } ; GET store returns `specials`, `specials_updated_at`, `cover_url`
+- GET /api/favorites → [store_id] | [{store_id}] ; POST /api/favorites { store_id } ; DELETE /api/favorites/:storeId
+- GET /api/community?lat&lng → { posts:[{id,text,kind(tip|ask|deal),author_name,area,likes,liked,created_at}] } ; POST /api/community { text, kind, area, lat, lng } ; POST /api/community/:id/like (toggle)

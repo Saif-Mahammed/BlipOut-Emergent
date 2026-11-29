@@ -1,7 +1,19 @@
-import { Star, Clock, Navigation, Store as StoreIcon, Bike } from "lucide-react";
+import { Star, Clock, Navigation, Store as StoreIcon, Bike, Heart } from "lucide-react";
 import { Img, Badge, Stepper, LiveDot } from "@/components/Primitives";
 import { inr } from "@/lib/normalize";
 import { useShop } from "@/context/ShopContext";
+import { SpecialsStrip } from "@/components/Specials";
+
+export const FavButton = ({ id, className = "" }) => {
+  const { favs, toggleFav } = useShop();
+  const on = favs.includes(id);
+  return (
+    <button data-testid={`fav-btn-${id}`} aria-label={on ? "Remove favourite" : "Save favourite"} aria-pressed={on} onClick={(e) => { e.stopPropagation(); toggleFav(id); }}
+      className={`grid h-9 w-9 place-items-center rounded-full bg-white/90 shadow-card backdrop-blur transition-transform hover:scale-110 active:scale-90 ${className}`}>
+      <Heart className={`h-4 w-4 transition-colors ${on ? "fill-rose-500 text-rose-500" : "text-slate-700"}`} />
+    </button>
+  );
+};
 
 export const FulfillmentBadge = ({ deliveryEnabled, testid }) => (
   <Badge tone={deliveryEnabled ? "slate" : "amber"} testid={testid}>
@@ -58,6 +70,7 @@ export const StoreCard = ({ s, active, onBrowse }) => {
         <Img src={s.image} name={s.name} className="aspect-[16/9] w-full" fallback={<StoreCover s={s} />} />
         <span className="notranslate absolute -bottom-6 left-4 grid h-12 w-12 place-items-center rounded-xl border-[3px] border-white bg-slate-900 text-sm font-bold tracking-tight text-white shadow-card">{initials(s.name)}</span>
         <span className="absolute right-3 top-3"><OpenBadge open={s.isOpen} testid={`store-open-${s.id}`} /></span>
+        <FavButton id={s.id} className="absolute left-3 top-3" />
       </div>
       <div className="flex flex-1 flex-col p-4 pt-8">
         <p className="truncate text-[15px] font-semibold tracking-tight text-slate-900">{s.name}</p>
@@ -70,7 +83,8 @@ export const StoreCard = ({ s, active, onBrowse }) => {
           <VendorBadge type={s.vendorType} testid={`store-vendor-${s.id}`} />
           <FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid={`store-fulfillment-${s.id}`} />
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <SpecialsStrip s={s} testid={`store-specials-${s.id}`} />
+        <div className="mt-auto grid pt-4 grid-cols-2 gap-2">
           {hasCoords ? (
             <a data-testid={`store-directions-${s.id}`} href={directionsUrl(s.lat, s.lng)} target="_blank" rel="noreferrer"
               className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-slate-900 text-sm font-semibold text-white hover:bg-slate-800 active:scale-[0.98] transition-[background-color,transform]">

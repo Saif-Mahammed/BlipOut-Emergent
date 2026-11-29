@@ -11,6 +11,8 @@ import ThelaPin from "@/components/store/ThelaPin";
 import OrderQueue from "@/components/store/OrderQueue";
 import CatalogManager from "@/components/store/CatalogManager";
 import Settlements from "@/components/store/Settlements";
+import CoverUpload from "@/components/store/CoverUpload";
+import SpecialsEditor from "@/components/store/SpecialsEditor";
 
 const FINAL = ["delivered", "picked_up", "cancelled"];
 
@@ -58,8 +60,14 @@ export default function StoreDashboard() {
             <Kpi testid="kpi-active-orders" label="Active Orders" value={orders.data ? active : null} loading={orders.loading} />
           </div>
           <div className="mt-8 space-y-4">
-            <SubTabs prefix="store-tab" value={tab} onChange={setTab} tabs={[["orders", "Order Queue"], ["catalog", "Catalog"], ["settlements", "Settlements & Returns"]]} />
+            <SubTabs prefix="store-tab" value={tab} onChange={setTab} tabs={[["orders", "Order Queue"], ["storefront", s?.vendorType === "thela" ? "Daily Menu & Photo" : "Storefront & Specials"], ["catalog", "Catalog"], ["settlements", "Settlements & Returns"]]} />
             {tab === "orders" && <OrderQueue orders={orders} />}
+            {tab === "storefront" && s && (
+              <div className="grid gap-4 lg:grid-cols-2">
+                <SpecialsEditor key={s.specialsUpdatedAt || "new"} storeId={storeId} store={s} onSaved={(specials, at) => store.setData((x) => ({ ...x, specials, specialsUpdatedAt: at }))} />
+                <CoverUpload storeId={storeId} store={s} onSaved={(image) => store.setData((x) => ({ ...x, image }))} />
+              </div>
+            )}
             {tab === "catalog" && <CatalogManager storeId={storeId} />}
             {tab === "settlements" && <Settlements storeId={storeId} />}
           </div>

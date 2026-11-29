@@ -17,6 +17,7 @@ import Landing from "@/pages/Landing";
 import Orders from "@/pages/Orders";
 import Login from "@/pages/Login";
 import Account from "@/pages/Account";
+import Community from "@/pages/Community";
 import StoreDashboard from "@/pages/StoreDashboard";
 import AdminConsole from "@/pages/AdminConsole";
 
@@ -48,6 +49,7 @@ function App() {
                 <Route path="/" element={<Landing />} />
                 <Route path="/shop" element={<Home />} />
                 <Route path="/orders" element={<Orders />} />
+                <Route path="/community" element={<Community />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/store" element={<RoleRoute allow={["store_owner", "admin"]}><StoreDashboard /></RoleRoute>} />

@@ -3,6 +3,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import LangSwitch from "@/components/LangSwitch";
 import { ArrowRight, MapPin, Navigation, ShoppingBag, Store, Bike, Search, Footprints, Radio } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useRegion } from "@/lib/region";
 
 const fade = { initial: { opacity: 0, y: 18 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } };
 
@@ -79,14 +80,12 @@ const STEPS = [
   [Bike, "Pay direct", "Pay the shop directly with UPI or card via Razorpay. No middleman markup."],
 ];
 
-const WORDS = ["Mana veedhi, mana shops", "Dhaggara lo ne undi", "Ippude open", "Thela ekkada undo choodandi", "Raandi, konnandi", "Chala fresh, chala close"];
-
-const Marquee = () => (
-  <div data-testid="landing-marquee" className="relative overflow-hidden border-y border-slate-900 bg-slate-900 py-4 text-white">
+const Marquee = ({ words }) => (
+  <div data-testid="landing-marquee" className="notranslate relative overflow-hidden border-y border-slate-900 bg-slate-900 py-4 text-white">
     <div className="marquee flex w-max gap-10 whitespace-nowrap font-display text-lg font-medium">
       {[0, 1].map((k) => (
         <div key={k} aria-hidden={k === 1} className="flex gap-10">
-          {WORDS.map((w) => <span key={w} className="flex items-center gap-10">{w}<span className="h-1.5 w-1.5 rounded-full bg-indigo-400" /></span>)}
+          {words.map((w) => <span key={w} className="flex items-center gap-10">{w}<span className="h-1.5 w-1.5 rounded-full bg-indigo-400" /></span>)}
         </div>
       ))}
     </div>
@@ -94,6 +93,7 @@ const Marquee = () => (
 );
 
 export default function Landing() {
+  const region = useRegion();
   const { scrollY } = useScroll();
   const mapY = useTransform(scrollY, [0, 700], [0, -70]);
   const textY = useTransform(scrollY, [0, 700], [0, 40]);
@@ -107,7 +107,7 @@ export default function Landing() {
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8 lg:pb-28 lg:pt-20">
           <motion.div {...fade}>
             <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-card">
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /><span className="font-semibold text-indigo-700">Mana veedhi</span> · hyperlocal, the way your street works
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /><span className="notranslate font-semibold text-indigo-700">{region.badge}</span> · hyperlocal, the way your street works
             </span>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.02] text-slate-900 sm:text-5xl lg:text-6xl">
               Your neighbourhood, <span className="bg-gradient-to-r from-indigo-600 to-indigo-400 bg-clip-text text-transparent">in stock</span> and one tap away.
@@ -128,11 +128,11 @@ export default function Landing() {
         </div>
       </section>
 
-      <Marquee />
+      <Marquee words={region.words} />
 
       <section id="sellers" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <motion.div {...fade} className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">Andariki · one app, three ways in</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600"><span className="notranslate">{region.label}</span> · one app, three ways in</p>
           <h2 className="mt-3 text-3xl font-semibold leading-tight text-slate-900 sm:text-4xl">Built for the people who keep a street alive.</h2>
         </motion.div>
         <div className="mt-12 grid gap-4 md:grid-cols-3">

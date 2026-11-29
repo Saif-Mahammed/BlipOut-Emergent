@@ -26,3 +26,13 @@ Frontend-only, slate/grey, mobile-first hyperlocal commerce client for the user'
 - P1: store owner, driver, admin dashboards
 - P2: bring Blip AI back on real products
 See API_CONTRACT.md.
+
+## Nov 2026 update
+- Store cover photo upload (Store Console → Storefront tab), shown on cards + map card
+- Thela/shop "Today's specials" daily menu (resets daily via specials_updated_at), shown on cards + map card
+- Favourite stores (heart; synced to /api/favorites, cached locally; Favourites filter, favs sorted first)
+- Community page /community (tips/asks/deals, likes, 15s live polling); bottom tab + nav link
+- Stores list auto-refreshes every 30s (live thela spots/specials)
+- Region-aware slang (te/ta/kn/ml/mr/bn/hi by nearest city) on landing, home, community
+- Translate: 9 languages, Google Translate widget, React DOM patch to avoid crashes, region-suggested language
+- Backlog: server must implement endpoints in API_CONTRACT.md "Added" section

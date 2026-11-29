@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api";
+import { toast } from "sonner";
+import { api, asList } from "@/lib/api";
 import { pickBalance } from "@/lib/normalize";
 import { useAuth } from "@/context/AuthContext";
 
+const FAV_KEY = "blipout_favs";
 const LOC_KEY = "blipout_location";
 const CART_KEY = "blipout_cart";
 const Ctx = createContext(null);
@@ -21,6 +23,22 @@ export function ShopProvider({ children }) {
   const [wallet, setWallet] = useState(null);
 
   useEffect(() => { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }, [cart]);
+
+  const [favs, setFavs] = useState(() => read(FAV_KEY, []));
+  useEffect(() => { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); }, [favs]);
+  useEffect(() => {
+    if (!isAuthed) return;
+    api.favorites().then((d) => {
+      const ids = asList(d, "favorites", "stores").map((x) => String(typeof x === "object" ? x.store_id ?? x.id ?? x._id : x));
+      setFavs((f) => [...new Set([...ids, ...f])]);
+    }).catch(() => {});
+  }, [isAuthed]);
+  const toggleFav = (id) => {
+    const on = !favs.includes(id);
+    setFavs((f) => (on ? [...f, id] : f.filter((x) => x !== id)));
+    toast.success(on ? "Saved to favourites" : "Removed from favourites");
+    if (isAuthed) (on ? api.addFavorite(id) : api.removeFavorite(id)).catch(() => toast("Saved on this device — will sync when online"));
+  };
 
   const setLocation = (l) => { localStorage.setItem(LOC_KEY, JSON.stringify(l)); setLocationState(l); };
 
@@ -57,7 +75,7 @@ export function ShopProvider({ children }) {
   const value = {
     location, setLocation, locationOpen, setLocationOpen,
     search, setSearch, cartOpen, setCartOpen, topupOpen, setTopupOpen,
-    wallet, refreshWallet,
+    wallet, refreshWallet, favs, toggleFav,
     cart, setQty, groups,
     count: lines.reduce((s, l) => s + l.qty, 0),
     total: lines.reduce((s, l) => s + l.qty * l.product.price, 0),

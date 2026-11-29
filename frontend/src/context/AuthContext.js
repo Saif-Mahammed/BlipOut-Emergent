@@ -5,6 +5,7 @@ import { pickUser } from "@/lib/normalize";
 export const ROLE_HOME = { customer: "/shop", store_owner: "/store", admin: "/admin" };
 export const navLinksFor = (role) => [
   ["/shop", "Shop"],
+  ["/community", "Community"],
   ["/orders", "Orders"],
   ...(role === "store_owner" || role === "admin" ? [["/store", "Store Console"]] : []),
   ...(role === "admin" ? [["/admin", "Admin"]] : []),
