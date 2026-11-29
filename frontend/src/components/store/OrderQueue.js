@@ -85,7 +85,7 @@ export default function OrderQueue({ orders }) {
     <div className="space-y-4">
       <SubTabs prefix="queue-tab" value={tab} onChange={setTab}
         tabs={[["new", "New", count("new")], ["preparing", "Preparing", count("preparing")], ["moving", "Out for Delivery / Ready", count("moving")], ["done", "Completed", count("done")]]} />
-      <div className="rounded-2xl border border-slate-200 bg-white">
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-card">
         {orders.loading ? <ListSkeleton /> : orders.error ? <div className="p-4"><ErrorState testid="queue-error" message={orders.error} onRetry={orders.reload} /></div>
           : !shown.length ? <div className="p-4"><EmptyState testid="queue-empty" title="Nothing here right now" text="New orders appear automatically." /></div>
           : <ul className="divide-y divide-slate-100">{shown.map((o) => <OrderCard key={o.id} o={o} onChanged={orders.reload} />)}</ul>}

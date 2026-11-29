@@ -12,7 +12,7 @@ import { Btn, Img, Stepper, EmptyState } from "@/components/Primitives";
 import { FulfillmentBadge } from "@/components/Cards";
 
 const Group = ({ g, setQty, mode, setMode }) => (
-  <div data-testid={`cart-group-${g.storeId}`} className="rounded-2xl border border-slate-200 bg-white">
+  <div data-testid={`cart-group-${g.storeId}`} className="rounded-2xl border border-slate-200 bg-white shadow-card">
     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
       <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-900"><Store className="h-4 w-4 shrink-0 text-slate-400" /><span className="truncate">{g.storeName}</span></span>
       <FulfillmentBadge deliveryEnabled={g.deliveryEnabled} testid={`cart-group-badge-${g.storeId}`} />

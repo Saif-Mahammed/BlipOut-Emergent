@@ -9,7 +9,7 @@ export const Shell = ({ title, subtitle, actions, children, testid }) => {
   return (
     <div data-testid={testid} className="mx-auto max-w-7xl px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16">
       {!isAuthed && (
-        <div data-testid="preview-notice" className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+        <div data-testid="preview-notice" className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white shadow-card px-4 py-3 text-sm text-slate-600">
           <span>Preview mode. Sign in with the right account to load live data.</span>
           <Link to="/login" className="font-semibold text-slate-900 underline-offset-4 hover:underline">Sign in</Link>
         </div>
@@ -27,7 +27,7 @@ export const Shell = ({ title, subtitle, actions, children, testid }) => {
 };
 
 export const Kpi = ({ label, value, loading, testid, hint }) => (
-  <div data-testid={testid} className="rounded-2xl border border-slate-200 bg-white p-5">
+  <div data-testid={testid} className="rounded-2xl border border-slate-200 bg-white shadow-card p-5">
     <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
     {loading ? <Skeleton className="mt-3 h-8 w-24 rounded-lg bg-slate-200/70" /> : <div className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{value ?? "—"}</div>}
     {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
@@ -42,7 +42,7 @@ export const Toggle = ({ label, checked, onChange, disabled, testid }) => (
 );
 
 export const Panel = ({ title, meta, children, testid }) => (
-  <section data-testid={testid} className="rounded-2xl border border-slate-200 bg-white">
+  <section data-testid={testid} className="rounded-2xl border border-slate-200 bg-white shadow-card">
     {title && (
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <h2 className="text-base font-semibold tracking-tight text-slate-900">{title}</h2>

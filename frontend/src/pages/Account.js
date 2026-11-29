@@ -13,14 +13,14 @@ export default function Account() {
   const name = user?.name || user?.phone || user?.mobile || "";
   return (
     <div className="mx-auto max-w-lg px-4 pb-28 pt-8 sm:px-6 lg:pb-16">
-      <div data-testid="account-card" className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5">
+      <div data-testid="account-card" className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white shadow-card p-5">
         <Monogram name={name || "B"} className="h-14 w-14 rounded-2xl" />
         <div className="min-w-0">
           <p className="truncate text-lg font-semibold tracking-tight text-slate-900">{user?.name || "Your account"}</p>
           <p className="truncate text-sm text-slate-500">{user?.phone || user?.mobile || user?.email || ""}</p>
         </div>
       </div>
-      <div className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+      <div className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-card">
         <button data-testid="account-wallet" onClick={() => setTopupOpen(true)} className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-slate-50">
           <Wallet className="h-4 w-4 text-slate-500" /><span className="flex-1 text-sm font-medium">Wallet</span>
           <span className="text-sm font-semibold tabular-nums">{wallet === null ? "—" : inr(wallet)}</span>

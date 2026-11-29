@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Wifi, RefreshCw } from "lucide-react";
+import { MapPin, Wifi, RefreshCw, LayoutGrid, Clock, Bike, Store as StoreIcon, ShoppingBasket, Cross, Croissant, Apple, Package } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useShop } from "@/context/ShopContext";
 import { api, asList, errorMessage } from "@/lib/api";
@@ -27,12 +27,27 @@ const useFetch = (fn, deps, enabled = true) => {
   return { ...state, retry: () => setTick((t) => t + 1) };
 };
 
-const Pill = ({ active, onClick, children, testid }) => (
+const Chip = ({ active, onClick, children, testid, icon: Icon }) => (
   <button data-testid={testid} onClick={onClick}
-    className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${active ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"}`}>
-    {children}
+    className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium active:scale-[0.97] transition-[background-color,color,border-color,transform] ${active ? "bg-slate-900 text-white shadow-[0_6px_16px_-6px_rgba(15,23,42,.5)]" : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"}`}>
+    {Icon && <Icon className="h-4 w-4" />}{children}
   </button>
 );
+
+const QUICK = [
+  ["all", "All Nearby", LayoutGrid, () => true],
+  ["open", "Open Now", Clock, (s) => s.isOpen],
+  ["delivery", "Home Delivery", Bike, (s) => s.deliveryEnabled],
+  ["pickup", "Store Pickup", StoreIcon, (s) => s.pickupEnabled !== false],
+];
+const CATS = [
+  ["groceries", "Groceries", ShoppingBasket, ["grocer", "kirana", "supermarket"]],
+  ["pharmacy", "Pharmacy", Cross, ["pharm", "medic", "chemist", "health"]],
+  ["bakery", "Bakery", Croissant, ["bake", "bread", "cake"]],
+  ["produce", "Fresh Produce", Apple, ["fresh", "produce", "fruit", "veg"]],
+  ["essentials", "Daily Essentials", Package, ["essential", "daily", "household", "dairy"]],
+];
+const inCat = (text, id) => !!text && CATS.find((c) => c[0] === id)[3].some((k) => String(text).toLowerCase().includes(k));
 
 const Section = ({ title, meta, children }) => (
   <section className="mt-10">
@@ -49,27 +64,35 @@ export default function Home() {
   const q = useDebounced(search.trim());
   const [storeId, setStoreId] = useState(null);
   const [category, setCategory] = useState("all");
+  const [quick, setQuick] = useState("all");
   const hasLoc = location?.lat != null;
 
   const stores = useFetch(() => api.stores({ lat: location.lat, lng: location.lng }).then((d) => asList(d, "stores").map(toStore)), [location?.lat, location?.lng], hasLoc);
   const products = useFetch(() => api.products({ storeId: storeId || undefined, q: q || undefined }).then((d) => asList(d, "products").map(toProduct)), [storeId, q], hasLoc && stores.data?.length > 0);
 
   const storeMap = useMemo(() => Object.fromEntries((stores.data || []).map((s) => [s.id, s])), [stores.data]);
+  const shownStores = useMemo(() => {
+    const test = QUICK.find((x) => x[0] === quick)[3];
+    return (stores.data || []).filter((s) => test(s) && (category === "all" || inCat(s.category, category)));
+  }, [stores.data, quick, category]);
   const nearby = useMemo(() => (products.data || []).filter((p) => storeId || !p.storeId || !stores.data || storeMap[p.storeId]), [products.data, storeId, stores.data, storeMap]);
-  const categories = useMemo(() => [...new Set(nearby.map((p) => p.category).filter(Boolean))], [nearby]);
-  const visible = category === "all" ? nearby : nearby.filter((p) => p.category === category);
-
-  useEffect(() => { setCategory("all"); }, [storeId, q]);
+  const visible = category === "all" ? nearby : nearby.filter((p) => inCat(p.category, category));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16">
-      <div className="max-w-2xl">
+    <div className="mx-auto max-w-7xl px-4 pb-36 pt-4 sm:px-6 lg:px-8 lg:pb-24">
+      <div data-testid="quick-filters" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        {QUICK.map(([k, l, Icon]) => <Chip key={k} testid={`quick-${k}`} icon={Icon} active={quick === k} onClick={() => setQuick(k)}>{l}</Chip>)}
+        <span className="mx-1 my-1.5 w-px shrink-0 bg-slate-200" />
+        {CATS.map(([k, l, Icon]) => <Chip key={k} testid={`category-${k}`} icon={Icon} active={category === k} onClick={() => setCategory(category === k ? "all" : k)}>{l}</Chip>)}
+      </div>
+
+      <div className="mt-8 max-w-2xl">
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">Discover local stores around you.</h1>
         <p className="mt-3 text-sm text-slate-500 sm:text-base">Browse nearby neighborhood shops, check live availability, and get instant directions—or order for pickup and delivery.</p>
       </div>
 
       {!hasLoc ? (
-        <div data-testid="location-required" className="mt-10 flex flex-col items-start gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div data-testid="location-required" className="mt-10 flex flex-col items-start gap-4 rounded-2xl border border-slate-200 bg-white shadow-card p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100"><MapPin className="h-5 w-5 text-slate-900" /></span>
             <div>
@@ -81,31 +104,27 @@ export default function Home() {
         </div>
       ) : (
         <>
-          <Section title="Stores near you" meta={stores.data && `${stores.data.length} within 10 km`}>
+          <Section title="Stores near you" meta={stores.data && `${shownStores.length} within 10 km`}>
             {stores.loading ? (
               <div className="flex gap-4 overflow-hidden">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[300px] w-72 shrink-0 rounded-2xl bg-slate-200/70 sm:w-80" />)}</div>
             ) : stores.error || !stores.data?.length ? (
-              <div data-testid="stores-offline" className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
+              <div data-testid="stores-offline" className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white shadow-card px-6 py-12 text-center">
                 <span className="relative grid h-10 w-10 place-items-center rounded-full bg-slate-100"><Wifi className="h-5 w-5 text-slate-500" /></span>
                 <p className="mt-4 text-sm font-semibold text-slate-900">Connecting to BlipOut stores...</p>
                 <p className="mt-1 max-w-sm text-sm text-slate-500">{stores.error ? "We couldn't reach nearby stores right now." : "No stores are listed around this location yet."}</p>
                 <Btn data-testid="stores-retry-btn" onClick={stores.retry} className="mt-5 h-10"><RefreshCw className="h-4 w-4" />Retry</Btn>
               </div>
+            ) : !shownStores.length ? (
+              <EmptyState testid="stores-filter-empty" title="No stores match these filters" action={<button data-testid="clear-filters-btn" onClick={() => { setQuick("all"); setCategory("all"); }} className="mt-4 text-sm font-semibold text-slate-900 underline-offset-4 hover:underline">Clear filters</button>} />
             ) : (
-              <div data-testid="store-list" className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-                {stores.data.map((s) => <StoreCard key={s.id} s={s} active={storeId === s.id} onBrowse={() => setStoreId(storeId === s.id ? null : s.id)} />)}
+              <div data-testid="store-list" className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-3 pt-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+                {shownStores.map((s) => <StoreCard key={s.id} s={s} active={storeId === s.id} onBrowse={() => setStoreId(storeId === s.id ? null : s.id)} />)}
               </div>
             )}
           </Section>
 
           {stores.data?.length > 0 && (
           <Section title={storeId ? storeMap[storeId]?.name || "Products" : q ? `Results for “${q}”` : "Products"} meta={products.data && `${visible.length} items`}>
-            {categories.length > 0 && (
-              <div data-testid="category-pills" className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-                <Pill testid="category-all" active={category === "all"} onClick={() => setCategory("all")}>All</Pill>
-                {categories.map((c) => <Pill key={c} testid={`category-${String(c).toLowerCase().replace(/\s+/g, "-")}`} active={category === c} onClick={() => setCategory(c)}>{c}</Pill>)}
-              </div>
-            )}
             {products.loading ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">{Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="aspect-[3/4] rounded-2xl bg-slate-200/70" />)}</div>
             ) : products.error ? (

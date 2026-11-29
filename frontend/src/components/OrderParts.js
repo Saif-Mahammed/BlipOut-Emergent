@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Star, ImageOff } from "lucide-react";
+import { Star, ImageOff, Check, Navigation } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -8,30 +8,55 @@ import { api, errorMessage } from "@/lib/api";
 import { staticMap } from "@/lib/maps";
 import { Btn } from "@/components/Primitives";
 
-const DELIVERY = ["confirmed", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"];
-const PICKUP = ["confirmed", "preparing", "ready_for_pickup", "picked_up"];
-const LABEL = { confirmed: "Confirmed", preparing: "Preparing", ready_for_pickup: "Ready for pickup", out_for_delivery: "Out for delivery", delivered: "Delivered", picked_up: "Picked up" };
+const STEP_OF = { pending: 0, placed: 0, new: 0, confirmed: 0, preparing: 1, ready_for_pickup: 2, out_for_delivery: 2, delivered: 3, picked_up: 3 };
+const SUBTEXT = {
+  preparing: "The store is packing your items",
+  ready_for_pickup: "Ready at the counter",
+  out_for_delivery: "On the way to you",
+};
 
 export const Tracker = ({ order }) => {
-  const steps = order.fulfillment === "pickup" ? PICKUP : DELIVERY;
-  const idx = ["pending", "placed", "new"].includes(order.status) ? 0 : steps.indexOf(order.status);
   if (order.status === "cancelled") return <p data-testid="tracker-cancelled" className="rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-700">This order was cancelled.</p>;
+  const pickup = order.fulfillment === "pickup";
+  const idx = STEP_OF[order.status] ?? 0;
+  const steps = [
+    ["placed", "Order Placed"],
+    ["accepted", "Accepted by Store"],
+    ["progress", pickup ? "Preparing / Ready for Pickup" : "Preparing / Out for Delivery"],
+    ["completed", "Completed"],
+  ];
   return (
-    <ol data-testid="order-tracker" className="relative space-y-0">
-      {steps.map((s, i) => {
-        const done = i <= idx;
-        const current = i === idx;
+    <ol data-testid="order-tracker" className="relative">
+      {steps.map(([k, label], i) => {
+        const done = i < idx || (i === idx && i === 3);
+        const current = i === idx && i !== 3;
+        const sub = i === 2 && current ? SUBTEXT[order.status] : i === 1 && idx === 1 ? SUBTEXT.preparing : null;
         return (
-          <li key={s} data-testid={`tracker-step-${s}`} className="relative flex gap-3 pb-5 last:pb-0">
-            {i < steps.length - 1 && <span className={`absolute left-[9px] top-5 h-full w-px ${i < idx ? "bg-slate-900" : "bg-slate-200"}`} />}
-            <span className={`relative z-10 mt-0.5 grid h-[19px] w-[19px] shrink-0 place-items-center rounded-full border-2 ${done ? "border-slate-900 bg-slate-900" : "border-slate-200 bg-white"}`}>
-              {done && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+          <li key={k} data-testid={`tracker-step-${k}`} className="relative flex gap-3.5 pb-6 last:pb-0">
+            {i < steps.length - 1 && <span className={`absolute left-[11px] top-6 h-[calc(100%-12px)] w-0.5 rounded-full transition-colors duration-500 ${i < idx ? "bg-slate-900" : "bg-slate-200"}`} />}
+            <span className={`relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-500 ${done || i < idx ? "bg-slate-900" : current ? "bg-white ring-2 ring-slate-900" : "bg-white ring-2 ring-slate-200"}`}>
+              {done || i < idx ? <Check className="h-3.5 w-3.5 text-white" strokeWidth={3} /> : current ? <span className="live-ping absolute h-full w-full rounded-full bg-slate-900/20" /> : null}
+              {current && <span className="relative h-2 w-2 rounded-full bg-slate-900" />}
             </span>
-            <span className={`text-sm ${current ? "font-semibold text-slate-900" : done ? "text-slate-700" : "text-slate-400"}`}>{LABEL[s]}</span>
+            <div className="-mt-0.5">
+              <p className={`text-sm ${current ? "font-semibold text-slate-900" : i <= idx ? "font-medium text-slate-700" : "text-slate-400"}`}>{label}</p>
+              {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
+            </div>
           </li>
         );
       })}
     </ol>
+  );
+};
+
+export const NavigateToStore = ({ order }) => {
+  const dest = order.storeLat != null && order.storeLng != null ? `${order.storeLat},${order.storeLng}` : order.storeAddress ? encodeURIComponent(order.storeAddress) : null;
+  if (order.fulfillment !== "pickup" || !dest) return null;
+  return (
+    <a data-testid="navigate-to-store-btn" href={`https://www.google.com/maps/dir/?api=1&destination=${dest}`} target="_blank" rel="noreferrer"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-semibold text-white hover:bg-slate-800 active:scale-[0.99] transition-[background-color,transform]">
+      <Navigation className="h-4 w-4" />Navigate to Store
+    </a>
   );
 };
 

@@ -45,6 +45,9 @@ export const toOrder = (o = {}) => {
     createdAt: o.created_at ?? o.createdAt ?? null,
     storeName: o.store?.name ?? o.store_name ?? null,
     storeId: String(o.store_id ?? o.store?.id ?? o.store?._id ?? ""),
+    storeLat: num(o.store?.lat ?? o.store?.latitude ?? o.store?.location?.lat ?? o.store?.location?.coordinates?.[1]),
+    storeLng: num(o.store?.lng ?? o.store?.longitude ?? o.store?.location?.lng ?? o.store?.location?.coordinates?.[0]),
+    storeAddress: o.store?.address?.line1 ?? (typeof o.store?.address === "string" ? o.store.address : null),
     customerName: o.customer?.name ?? o.customer_name ?? o.user?.name ?? null,
     customerPhone: o.customer?.phone ?? o.customer_phone ?? o.user?.phone ?? null,
     items: (o.items ?? []).map((i) => ({

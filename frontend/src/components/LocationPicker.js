@@ -1,29 +1,37 @@
 import { useEffect, useRef, useState } from "react";
-import { LocateFixed, MapPin } from "lucide-react";
+import { LocateFixed, MapPin, Search, Check } from "lucide-react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useShop } from "@/context/ShopContext";
 import { loadMaps, staticMap, MAPS_KEY } from "@/lib/maps";
 import { Btn } from "@/components/Primitives";
+import ResponsiveSheet from "@/components/ResponsiveSheet";
 
 const RadiusPreview = ({ lat, lng }) => {
   const src = staticMap(lat, lng, { zoom: 11 });
   return (
-    <div data-testid="radius-preview" className="relative aspect-[2/1] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+    <div data-testid="radius-preview" className="relative aspect-[2/1] overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-100 to-slate-200">
       {src && <img src={src} alt="Delivery radius" className="h-full w-full object-cover" />}
-      <div className="absolute left-1/2 top-1/2 h-[78%] aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-slate-900/50 bg-slate-900/5" />
-      <span className="absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-sm">10 km delivery radius</span>
+      <div className="absolute left-1/2 top-1/2 aspect-square h-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-slate-900/40 bg-slate-900/[0.04]" />
+      <span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-900 ring-4 ring-white" />
+      <span className="absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-card">Within 10 km</span>
     </div>
   );
 };
+
+const searchOsm = (q) =>
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&q=${encodeURIComponent(q)}`, { headers: { Accept: "application/json" } })
+    .then((r) => r.json())
+    .then((rows) => rows.map((r) => ({ label: r.display_name, lat: Number(r.lat), lng: Number(r.lon) })));
 
 export default function LocationPicker() {
   const { location, setLocation, locationOpen, setLocationOpen } = useShop();
   const [draft, setDraft] = useState(location);
   const [locating, setLocating] = useState(false);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState([]);
   const inputRef = useRef(null);
 
-  useEffect(() => { if (locationOpen) setDraft(location); }, [locationOpen, location]);
+  useEffect(() => { if (locationOpen) { setDraft(location); setQuery(""); setResults([]); } }, [locationOpen, location]);
 
   useEffect(() => {
     if (!locationOpen || !MAPS_KEY) return;
@@ -35,12 +43,18 @@ export default function LocationPicker() {
         ac.addListener("place_changed", () => {
           const p = ac.getPlace();
           if (!p.geometry) return;
-          setDraft({ label: p.name && !p.formatted_address?.startsWith(p.name) ? `${p.name}, ${p.formatted_address}` : p.formatted_address, lat: p.geometry.location.lat(), lng: p.geometry.location.lng() });
+          setDraft({ label: p.formatted_address || p.name, lat: p.geometry.location.lat(), lng: p.geometry.location.lng() });
         });
       }).catch(() => toast.error("Couldn't load Google Maps"));
-    }, 50);
+    }, 120);
     return () => { clearTimeout(t); if (ac) window.google?.maps.event.clearInstanceListeners(ac); };
   }, [locationOpen]);
+
+  useEffect(() => {
+    if (MAPS_KEY || query.trim().length < 3) { setResults([]); return; }
+    const t = setTimeout(() => searchOsm(query.trim()).then(setResults).catch(() => setResults([])), 500);
+    return () => clearTimeout(t);
+  }, [query]);
 
   const useCurrent = () => {
     if (!navigator.geolocation) return toast.error("Location isn't available on this device");
@@ -50,8 +64,8 @@ export default function LocationPicker() {
         let label = "Current location";
         try {
           const g = await loadMaps();
-          const { results } = await new g.maps.Geocoder().geocode({ location: { lat: coords.latitude, lng: coords.longitude } });
-          label = results?.[0]?.formatted_address || label;
+          const { results: r } = await new g.maps.Geocoder().geocode({ location: { lat: coords.latitude, lng: coords.longitude } });
+          label = r?.[0]?.formatted_address || label;
         } catch { /* label stays generic without Maps */ }
         setDraft({ label, lat: coords.latitude, lng: coords.longitude });
         setLocating(false);
@@ -61,35 +75,45 @@ export default function LocationPicker() {
     );
   };
 
-  const save = () => { setLocation(draft); setLocationOpen(false); toast.success("Delivery location updated"); };
+  const save = () => { setLocation(draft); setLocationOpen(false); toast.success("Location updated"); };
 
   return (
-    <Dialog open={locationOpen} onOpenChange={setLocationOpen}>
-      <DialogContent data-testid="location-dialog" className="rounded-2xl border-slate-200 sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-semibold tracking-tight text-slate-900">Delivery location</DialogTitle>
-          <DialogDescription className="text-slate-500">We show stores that deliver within 10 km of this address.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <label className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-slate-400 focus-within:bg-white transition-colors">
-            <MapPin className="h-4 w-4 text-slate-400" />
-            <input ref={inputRef} data-testid="location-search-input" defaultValue={location?.label || ""}
-              placeholder={MAPS_KEY ? "Search area, street or landmark" : "Address search needs Google Maps"} disabled={!MAPS_KEY}
-              className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed" />
-          </label>
-          <button data-testid="use-current-location-btn" onClick={useCurrent} disabled={locating}
-            className="flex w-full items-center gap-2 rounded-xl px-1 text-sm font-medium text-slate-900 hover:underline disabled:opacity-50">
-            <LocateFixed className="h-4 w-4" /> {locating ? "Locating…" : "Use my current location"}
-          </button>
-          {draft?.lat != null && (
-            <>
-              <RadiusPreview lat={draft.lat} lng={draft.lng} />
-              <p data-testid="location-draft-label" className="text-sm text-slate-600">{draft.label}</p>
-            </>
-          )}
-          <Btn data-testid="location-save-btn" disabled={draft?.lat == null} onClick={save} className="w-full">Confirm location</Btn>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <ResponsiveSheet open={locationOpen} onOpenChange={setLocationOpen} title="Choose location" testid="location-dialog">
+      <h2 className="text-xl font-semibold tracking-tight text-slate-900">Choose your neighborhood</h2>
+      <p className="mt-1 text-sm text-slate-500">We show shops within 10 km of this spot.</p>
+      <div className="mt-5 space-y-3">
+        <button data-testid="use-current-location-btn" onClick={useCurrent} disabled={locating}
+          className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-card hover:border-slate-300 active:scale-[0.99] disabled:opacity-60 transition-[border-color,transform]">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white"><LocateFixed className={`h-5 w-5 ${locating ? "animate-spin" : ""}`} /></span>
+          <span>
+            <span className="block text-sm font-semibold text-slate-900">{locating ? "Finding you…" : "Use Current GPS Location"}</span>
+            <span className="block text-xs text-slate-500">Most accurate for nearby shops</span>
+          </span>
+        </button>
+        <label className="flex h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 focus-within:border-slate-400 focus-within:bg-white transition-colors">
+          <Search className="h-4 w-4 text-slate-400" />
+          <input ref={inputRef} data-testid="location-search-input" value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search neighborhood or pincode" className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
+        </label>
+        {results.length > 0 && (
+          <ul data-testid="location-results" className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            {results.map((r, i) => (
+              <li key={i}>
+                <button data-testid={`location-result-${i}`} onClick={() => { setDraft(r); setResults([]); setQuery(""); }} className="flex w-full items-start gap-2.5 px-3.5 py-3 text-left hover:bg-slate-50">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /><span className="line-clamp-2 text-sm text-slate-700">{r.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {draft?.lat != null && (
+          <>
+            <RadiusPreview lat={draft.lat} lng={draft.lng} />
+            <p data-testid="location-draft-label" className="flex items-start gap-2 text-sm text-slate-600"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /><span className="line-clamp-2">{draft.label}</span></p>
+          </>
+        )}
+        <Btn data-testid="location-save-btn" disabled={draft?.lat == null} onClick={save} className="h-12 w-full">Confirm location</Btn>
+      </div>
+    </ResponsiveSheet>
   );
 }

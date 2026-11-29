@@ -10,11 +10,18 @@ export const Monogram = ({ name = "", className = "" }) => {
   );
 };
 
-export const Img = ({ src, name, className = "" }) => {
+export const Img = ({ src, name, className = "", fallback }) => {
   const [bad, setBad] = useState(false);
-  if (!src || bad) return <Monogram name={name} className={className} />;
+  if (!src || bad) return fallback || <Monogram name={name} className={className} />;
   return <img src={src} alt={name} loading="lazy" onError={() => setBad(true)} className={`object-cover ${className}`} />;
 };
+
+export const LiveDot = ({ color = "bg-emerald-500" }) => (
+  <span className="relative flex h-2 w-2">
+    <span className={`live-ping absolute inline-flex h-full w-full rounded-full ${color} opacity-60`} />
+    <span className={`relative inline-flex h-2 w-2 rounded-full ${color}`} />
+  </span>
+);
 
 const TONES = {
   emerald: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
@@ -55,7 +62,7 @@ export const Stepper = ({ qty, onChange, testid, disabled }) =>
   );
 
 export const ErrorState = ({ message, onRetry, testid = "error-state" }) => (
-  <div data-testid={testid} className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
+  <div data-testid={testid} className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white shadow-card px-6 py-12 text-center">
     <p className="text-sm font-medium text-slate-900">Something went wrong</p>
     <p className="mt-1 max-w-sm text-sm text-slate-500">{message}</p>
     {onRetry && (

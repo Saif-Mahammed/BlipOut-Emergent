@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { api, asList, errorMessage } from "@/lib/api";
 import { toOrder, inr } from "@/lib/normalize";
 import { StatusBadge, ErrorState, EmptyState, Btn } from "@/components/Primitives";
-import { Tracker, MapPreview, ProofViewer, RatingDialog, IssueSheet } from "@/components/OrderParts";
+import { Tracker, MapPreview, ProofViewer, RatingDialog, IssueSheet, NavigateToStore } from "@/components/OrderParts";
 
 const FINAL = ["delivered", "picked_up", "cancelled"];
 const when = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
@@ -30,7 +30,7 @@ const OrderDetail = ({ id }) => {
   const finished = ["delivered", "picked_up"].includes(order.status);
 
   return (
-    <div data-testid="order-detail" className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5">
+    <div data-testid="order-detail" className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-card p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs text-slate-500">Order #{order.code}</p>
@@ -39,6 +39,7 @@ const OrderDetail = ({ id }) => {
         <StatusBadge status={order.status} testid="order-detail-status" />
       </div>
       <Tracker order={order} />
+      <NavigateToStore order={order} />
       {order.fulfillment === "delivery" && <MapPreview order={order} />}
       {order.fulfillment === "delivery" && <ProofViewer url={order.proofUrl} />}
       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">

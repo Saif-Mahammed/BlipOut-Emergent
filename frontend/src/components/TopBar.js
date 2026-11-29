@@ -49,7 +49,7 @@ export default function TopBar() {
           className="flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-slate-100 transition-colors">
           <MapPin className="h-4 w-4 shrink-0 text-slate-900" />
           <span className="min-w-0">
-            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-500">Deliver to · 10 km</span>
+            <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-500">Within 10 km</span>
             <span data-testid="location-label" className="block max-w-[150px] truncate text-sm font-semibold text-slate-900 sm:max-w-[220px]">{location?.label || "Set location"}</span>
           </span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />

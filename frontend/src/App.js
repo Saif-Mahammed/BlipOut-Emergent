@@ -9,6 +9,8 @@ import BottomTabs from "@/components/BottomTabs";
 import CartDrawer from "@/components/CartDrawer";
 import TopupModal from "@/components/TopupModal";
 import LocationPicker from "@/components/LocationPicker";
+import CartBar from "@/components/CartBar";
+import Onboarding from "@/components/Onboarding";
 import Home from "@/pages/Home";
 import Orders from "@/pages/Orders";
 import Login from "@/pages/Login";
@@ -48,6 +50,8 @@ function App() {
               </Routes>
             </main>
             <BottomTabs />
+            <CartBar />
+            <Onboarding />
             <CartDrawer />
             <TopupModal />
             <LocationPicker />
