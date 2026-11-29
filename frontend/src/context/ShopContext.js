@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { api, asList } from "@/lib/api";
+import { api, asList, errorMessage } from "@/lib/api";
 import { pickBalance } from "@/lib/normalize";
 import { useAuth } from "@/context/AuthContext";
 
@@ -32,24 +32,27 @@ export function ShopProvider({ children }) {
     api.favorites().then((d) => {
       const ids = asList(d, "favorites", "stores").map((x) => String(typeof x === "object" ? x.store_id ?? x.id ?? x._id : x));
       setFavs((f) => [...new Set([...ids, ...f])]);
-    }).catch(() => {});
+    }).catch((error) => toast.error(errorMessage(error)));
   }, [isAuthed]);
   const [localNotes, setLocalNotes] = useState(() => read(NOTE_KEY, []).filter((n) => Date.now() - new Date(n.createdAt) < 864e5));
   useEffect(() => { localStorage.setItem(NOTE_KEY, JSON.stringify(localNotes.slice(0, 30))); }, [localNotes]);
   const pushNote = useCallback((n) => setLocalNotes((l) => (l.some((x) => x.id === n.id) ? l : [{ read: false, createdAt: new Date().toISOString(), ...n }, ...l])), []);
   const markLocalRead = () => setLocalNotes((l) => l.map((n) => ({ ...n, read: true })));
-  const toggleFav = (id) => {
+  const toggleFav = async (id) => {
     const on = !favs.includes(id);
-    setFavs((f) => (on ? [...f, id] : f.filter((x) => x !== id)));
-    toast.success(on ? "Saved to favourites" : "Removed from favourites");
-    if (isAuthed) (on ? api.addFavorite(id) : api.removeFavorite(id)).catch(() => toast("Saved on this device — will sync when online"));
+    if (!isAuthed) { toast.error("Sign in to save favourites to your account."); return; }
+    try {
+      await (on ? api.addFavorite(id) : api.removeFavorite(id));
+      setFavs((f) => (on ? [...f, id] : f.filter((x) => x !== id)));
+      toast.success(on ? "Saved to favourites" : "Removed from favourites");
+    } catch (error) { toast.error(errorMessage(error)); }
   };
 
   const setLocation = (l) => { localStorage.setItem(LOC_KEY, JSON.stringify(l)); setLocationState(l); };
 
   const refreshWallet = useCallback(() => {
     if (!isAuthed) { setWallet(null); return Promise.resolve(); }
-    return api.wallet().then((d) => setWallet(pickBalance(d))).catch(() => setWallet(null));
+    return api.wallet().then((d) => setWallet(pickBalance(d))).catch((error) => { setWallet(null); toast.error(errorMessage(error)); });
   }, [isAuthed]);
   useEffect(() => { refreshWallet(); }, [refreshWallet]);
 
@@ -58,7 +61,7 @@ export function ShopProvider({ children }) {
       const next = { ...c };
       if (qty <= 0) delete next[product.id];
       else next[product.id] = {
-        product: { ...product, storeName: product.storeName || store?.name || null, storeDelivery: store?.deliveryEnabled ?? product.storeDelivery ?? true },
+        product: { ...product, storeName: product.storeName || store?.name || null, storeDelivery: store?.deliveryEnabled ?? product.storeDelivery ?? false },
         qty,
       };
       return next;
@@ -69,10 +72,10 @@ export function ShopProvider({ children }) {
     const g = {};
     lines.forEach((l) => {
       const k = l.product.storeId || "store";
-      (g[k] ||= { storeId: k, storeName: l.product.storeName || "Store", deliveryEnabled: true, lines: [], subtotal: 0 });
+      (g[k] ||= { storeId: k, storeName: l.product.storeName || "Store", deliveryEnabled: false, lines: [], subtotal: 0 });
       g[k].lines.push(l);
       g[k].subtotal += l.qty * l.product.price;
-      if (l.product.storeDelivery === false) g[k].deliveryEnabled = false;
+      if (l.product.storeDelivery === true) g[k].deliveryEnabled = true;
     });
     return Object.values(g);
   }, [lines]);

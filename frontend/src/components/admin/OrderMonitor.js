@@ -7,7 +7,7 @@ import { toOrder, inr } from "@/lib/normalize";
 import useLoad from "@/lib/useLoad";
 import { StatusBadge, STATUS, EmptyState, ErrorState } from "@/components/Primitives";
 import { Panel, KindBadge, SubTabs, ListSkeleton, when } from "@/components/Dash";
-import { Tracker, MapPreview, ProofViewer } from "@/components/OrderParts";
+import { Tracker } from "@/components/OrderParts";
 
 export const OrderBody = ({ o }) => (
   <div className="space-y-5">
@@ -18,8 +18,6 @@ export const OrderBody = ({ o }) => (
       ))}
     </dl>
     <Tracker order={o} />
-    {o.fulfillment !== "pickup" && <MapPreview order={o} />}
-    <ProofViewer url={o.proofUrl} />
     <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
       {o.items.map((i, k) => <li key={k} className="flex justify-between px-3 py-2 text-sm"><span>{i.qty} × {i.name}</span><span className="tabular-nums">{inr(i.qty * i.price)}</span></li>)}
     </ul>
@@ -36,7 +34,7 @@ export default function OrderMonitor() {
   return (
     <Panel testid="order-monitor" title="Live order monitor" meta={orders.data && `${list.length} orders · refreshes every 20s`}>
       <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center">
-        <SubTabs prefix="monitor-kind" value={kind} onChange={setKind} tabs={[["all", "All"], ["delivery", "Delivery"], ["pickup", "Pickup"]]} />
+        <SubTabs prefix="monitor-kind" value={kind} onChange={setKind} tabs={[["all", "All"], ["delivery", "Store-arranged"], ["pickup", "Pickup"]]} />
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger data-testid="monitor-status-filter" className="h-9 rounded-full border-slate-200 sm:ml-auto sm:w-52"><SelectValue /></SelectTrigger>
           <SelectContent>

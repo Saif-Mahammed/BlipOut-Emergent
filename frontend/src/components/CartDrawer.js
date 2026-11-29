@@ -20,7 +20,7 @@ const Group = ({ g, setQty, mode, setMode }) => (
     <div className="px-4 pt-3">
       {g.deliveryEnabled ? (
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-          {[["delivery", "Home Delivery", Bike], ["pickup", "Store Pickup", Store]].map(([k, l, Icon]) => (
+          {[["delivery", "Store-arranged", Bike], ["pickup", "Store Pickup", Store]].map(([k, l, Icon]) => (
             <button key={k} data-testid={`fulfillment-${g.storeId}-${k}`} onClick={() => setMode(k)}
               className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors sm:text-sm ${mode === k ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
               <Icon className="h-4 w-4" />{l}
@@ -46,7 +46,7 @@ const Group = ({ g, setQty, mode, setMode }) => (
       ))}
     </ul>
     <div className="space-y-1 border-t border-slate-100 px-4 py-3 text-sm">
-      <div className="flex justify-between text-slate-500"><span>{mode === "delivery" ? "Delivery fee" : "Pickup fee"}</span><span className="tabular-nums">₹0</span></div>
+      {mode === "delivery" && <p className="text-xs leading-5 text-slate-500">Any delivery arrangements are made directly by the store.</p>}
       <div className="flex justify-between font-semibold text-slate-900"><span>Subtotal</span><span data-testid={`cart-group-subtotal-${g.storeId}`} className="tabular-nums">{inr(g.subtotal)}</span></div>
     </div>
   </div>
@@ -58,54 +58,90 @@ export default function CartDrawer() {
   const [modes, setModes] = useState({});
   const [busy, setBusy] = useState(null);
   const nav = useNavigate();
-  const modeOf = (g) => (g.deliveryEnabled ? modes[g.storeId] || "delivery" : "pickup");
-  const anyDelivery = groups.some((g) => modeOf(g) === "delivery");
-
-  const payload = () => {
-    const kinds = [...new Set(groups.map(modeOf))];
-    return {
-      groups: groups.map((g) => ({
-        store_id: g.storeId,
-        fulfillment_type: modeOf(g),
-        delivery_fee: 0,
-        items: g.lines.map((l) => ({ product_id: l.product.id, quantity: l.qty })),
-      })),
-      items: groups.flatMap((g) => g.lines.map((l) => ({ product_id: l.product.id, store_id: l.product.storeId, quantity: l.qty, fulfillment_type: modeOf(g) }))),
-      fulfillment_type: kinds.length === 1 ? kinds[0] : "mixed",
-      address: anyDelivery && location ? { label: location.label, lat: location.lat, lng: location.lng } : null,
-      amount: total,
-    };
-  };
+  const modeOf = (g) => (g.deliveryEnabled ? modes[g.storeId] || "pickup" : "pickup");
+  const orderInput = (g, paymentMethod, payment = {}) => ({
+    storeId: g.storeId,
+    paymentMethod,
+    fulfillmentType: modeOf(g),
+    ...(modeOf(g) === "delivery" && location ? {
+      deliveryAddress: {
+        label: location.label || location.address || "Customer-selected location",
+        ...(Number.isFinite(Number(location.lat)) && { lat: Number(location.lat) }),
+        ...(Number.isFinite(Number(location.lng)) && { lng: Number(location.lng) }),
+        locality: location.locality,
+        city: location.city,
+        state: location.state,
+        pincode: location.pincode,
+      },
+    } : {}),
+    items: g.lines.map(({ product, qty }) => ({ productId: product.id, quantity: qty })),
+    ...payment,
+  });
 
   const guard = () => {
     if (!isAuthed) { setCartOpen(false); nav("/login"); return false; }
-    if (anyDelivery && !location) { toast.error("Set a delivery location first"); return false; }
     return true;
   };
 
-  const done = () => { clearCart(); setCartOpen(false); refreshWallet(); nav("/orders"); toast.success("Order placed"); };
-  const fail = (e) => { if (e.message !== "Payment cancelled") toast.error(e.response ? errorMessage(e) : e.message); };
+  const removePurchasedGroup = (g) => g.lines.forEach(({ product }) => setQty(product, 0));
+  const done = (count) => { if (groups.length === count) clearCart(); setCartOpen(false); refreshWallet(); nav("/orders"); toast.success(count > 1 ? `${count} store orders placed` : "Order placed"); };
+  const fail = (e, placed = 0) => {
+    if (placed > 0) {
+      done(placed);
+      toast.error(`${placed} store order${placed === 1 ? " was" : "s were"} placed; the remaining items stayed in your cart. ${e.response ? errorMessage(e) : e.message}`);
+      return;
+    }
+    if (e.message !== "Payment cancelled") toast.error(e.response ? errorMessage(e) : e.message);
+  };
 
   const payRazorpay = async () => {
     if (!guard()) return;
     setBusy("razorpay");
-    const body = payload();
+    let placed = 0;
     try {
-      await api.saveCart({ items: body.items }).catch(() => null);
-      const order = await api.createRazorpayOrder(body);
-      const pay = await openRazorpay(order, { user, description: "BlipOut order" });
-      const verified = await api.verifyRazorpay({ ...pay, ...body });
-      if (!(verified?.order || verified?.order_id)) await api.createOrder({ ...body, payment_method: "razorpay", ...pay });
-      done();
-    } catch (e) { fail(e); }
+      for (const group of groups) {
+        const input = orderInput(group, "gateway");
+        const quote = await api.previewOrder(input);
+        const order = await api.createRazorpayOrder({ amount: quote.grandTotal, storeId: group.storeId, transferAmount: quote.storePayoutAmount });
+        const payment = await openRazorpay(order, { user, description: `${group.storeName} order` });
+        const verified = await api.verifyStorePayment({ ...payment, storeId: group.storeId });
+        await api.createOrder({
+          ...input,
+          gatewayOrderId: verified.gatewayOrderId,
+          gatewayPaymentId: payment.razorpay_payment_id,
+          gatewaySignature: payment.razorpay_signature,
+          gatewayTransferId: verified.transferId,
+          gatewayTransferStatus: verified.transferStatus,
+        });
+        placed += 1;
+        removePurchasedGroup(group);
+      }
+      done(placed);
+    } catch (e) { fail(e, placed); }
     setBusy(null);
   };
 
   const payWallet = async () => {
     if (!guard()) return;
-    if (wallet !== null && wallet < total) { toast("Not enough wallet balance — top up to continue"); setTopupOpen(true); return; }
     setBusy("wallet");
-    try { await api.createOrder({ ...payload(), payment_method: "wallet" }); done(); } catch (e) { fail(e); }
+    let placed = 0;
+    try {
+      const quotes = [];
+      for (const group of groups) quotes.push({ group, quote: await api.previewOrder(orderInput(group, "wallet")) });
+      const amountDue = quotes.reduce((sum, entry) => sum + Number(entry.quote.grandTotal), 0);
+      if (wallet !== null && wallet < amountDue) {
+        toast("Not enough wallet balance — top up to continue");
+        setTopupOpen(true);
+        setBusy(null);
+        return;
+      }
+      for (const { group, quote } of quotes) {
+        await api.createOrder({ ...orderInput(group, "wallet"), walletAmount: Number(quote.grandTotal) });
+        placed += 1;
+        removePurchasedGroup(group);
+      }
+      done(placed);
+    } catch (e) { fail(e, placed); }
     setBusy(null);
   };
 

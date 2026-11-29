@@ -43,7 +43,7 @@ const QUICK = [
   ["shops", "Shops", StoreIcon, (s) => s.vendorType !== "thela"],
   ["thelas", "Thelas", Radio, (s) => s.vendorType === "thela"],
   ["open", "Open Now", Clock, (s) => s.isOpen],
-  ["delivery", "Delivery", Bike, (s) => s.deliveryEnabled],
+  ["delivery", "Store-arranged", Bike, (s) => s.deliveryEnabled],
   ["pickup", "Pickup", ShoppingBag, (s) => s.pickupEnabled !== false],
 ];
 const CATS = [
@@ -106,7 +106,7 @@ export default function Home() {
       <div className="mt-8 max-w-2xl">
         <p data-testid="region-greet" className="notranslate mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">{region.greet} · {region.badge}{region.city ? ` · ${region.city}` : ""}</p>
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">Discover local stores around you.</h1>
-        <p className="mt-3 text-sm text-slate-500 sm:text-base">Browse nearby neighborhood shops, check live availability, and get instant directions—or order for pickup and delivery.</p>
+        <p className="mt-3 text-sm text-slate-500 sm:text-base">Browse nearby neighborhood shops, check availability, and get directions. Choose pickup or ask a store about delivery it arranges itself.</p>
       </div>
 
       {!hasLoc ? (

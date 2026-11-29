@@ -8,7 +8,6 @@ import useLoad from "@/lib/useLoad";
 import { Badge, Btn, EmptyState, ErrorState } from "@/components/Primitives";
 import { Panel, ListSkeleton, when } from "@/components/Dash";
 import { OrderBody } from "@/components/admin/OrderMonitor";
-import { ProofViewer } from "@/components/OrderParts";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const TONE = { open: "amber", pending: "amber", resolved: "emerald", refunded: "emerald", rejected: "rose" };
@@ -21,7 +20,7 @@ const Detail = ({ d, onResolved }) => {
     setBusy(resolution);
     try {
       await api.resolveDispute(d.id, { resolution, amount });
-      toast.success(resolution === "razorpay_refund" ? "Refund approved" : "Wallet credited");
+      toast.success(resolution === "rejected" ? "Request closed without a refund" : "Refund approved to wallet");
       onResolved();
     } catch (e) { toast.error(errorMessage(e)); }
     setBusy(null);
@@ -35,10 +34,10 @@ const Detail = ({ d, onResolved }) => {
         <p className="mt-2 text-xs text-slate-400">{when(d.createdAt)}{d.customer && ` · ${d.customer}`}</p>
       </div>
       {order.loading ? <Skeleton className="h-64 rounded-xl bg-slate-200/70" /> : order.error ? <ErrorState message={order.error} onRetry={order.reload} />
-        : order.data ? <OrderBody o={{ ...order.data, proofUrl: order.data.proofUrl || d.proofUrl }} /> : <ProofViewer url={d.proofUrl} />}
+        : order.data ? <OrderBody o={order.data} /> : <p className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">Order details are unavailable.</p>}
       <div className="grid gap-2">
-        <Btn data-testid="approve-refund-btn" disabled={closed || !!busy} onClick={() => resolve("razorpay_refund")}>{busy === "razorpay_refund" ? "Processing…" : `Approve Razorpay Refund${amount != null ? ` · ${inr(amount)}` : ""}`}</Btn>
-        <Btn data-testid="credit-wallet-btn" variant="secondary" disabled={closed || !!busy} onClick={() => resolve("wallet_credit")}>{busy === "wallet_credit" ? "Processing…" : "Credit Customer Wallet"}</Btn>
+        <Btn data-testid="approve-refund-btn" disabled={closed || !!busy} onClick={() => resolve("razorpay_refund")}>{busy === "razorpay_refund" ? "Processing…" : `Approve Wallet Refund${amount != null ? ` · ${inr(amount)}` : ""}`}</Btn>
+        <Btn data-testid="credit-wallet-btn" variant="secondary" disabled={closed || !!busy} onClick={() => resolve("rejected")}>{busy === "rejected" ? "Closing…" : "Close without refund"}</Btn>
       </div>
     </div>
   );
@@ -70,7 +69,7 @@ export default function DisputesQueue() {
         <SheetContent data-testid="dispute-drawer" className="w-full overflow-y-auto border-slate-200 sm:max-w-md">
           <SheetHeader className="mb-5 text-left">
             <SheetTitle className="text-lg font-semibold tracking-tight">Dispute review</SheetTitle>
-            <SheetDescription>Check the order, proof and complaint before resolving.</SheetDescription>
+            <SheetDescription>Check the order and complaint before resolving.</SheetDescription>
           </SheetHeader>
           {open && <Detail d={open} onResolved={() => { setOpen(null); disputes.reload(); }} />}
         </SheetContent>

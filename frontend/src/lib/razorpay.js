@@ -2,7 +2,7 @@ import { loadScript } from "@/lib/api";
 
 export async function openRazorpay(order, { user, description }) {
   await loadScript("https://checkout.razorpay.com/v1/checkout.js");
-  const key = order.key || order.key_id || process.env.REACT_APP_RAZORPAY_KEY_ID;
+  const key = order.key || order.keyId || order.key_id || process.env.REACT_APP_RAZORPAY_KEY_ID;
   if (!key) throw new Error("Payment is not configured yet. Please try again later.");
   return new Promise((resolve, reject) => {
     const rz = new window.Razorpay({

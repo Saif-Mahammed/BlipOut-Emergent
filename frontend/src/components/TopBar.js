@@ -9,7 +9,7 @@ import NotificationBell from "@/components/NotificationBell";
 
 export const Logo = () => (
   <Link to="/shop" data-testid="logo-link" className="notranslate flex shrink-0 items-center gap-2">
-    <span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-900 font-display text-base font-bold text-indigo-300">b</span>
+    <img src="/blipout-twa-192.png" alt="" className="h-8 w-8 rounded-lg object-cover" />
     <span className="hidden font-display text-lg font-semibold tracking-tight text-slate-900 sm:inline">BlipOut</span>
   </Link>
 );

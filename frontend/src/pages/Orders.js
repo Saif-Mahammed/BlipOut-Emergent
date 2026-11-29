@@ -6,9 +6,9 @@ import { useAuth } from "@/context/AuthContext";
 import { api, asList, errorMessage } from "@/lib/api";
 import { toOrder, inr } from "@/lib/normalize";
 import { StatusBadge, ErrorState, EmptyState, Btn } from "@/components/Primitives";
-import { Tracker, MapPreview, RatingDialog, IssueSheet, NavigateToStore, AiOrderStatus } from "@/components/OrderParts";
+import { Tracker, RatingDialog, IssueSheet, AiOrderStatus } from "@/components/OrderParts";
 
-const FINAL = ["delivered", "picked_up", "completed", "cancelled"];
+const FINAL = ["store_handoff", "cancelled"];
 const when = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
 
 const OrderDetail = ({ id }) => {
@@ -27,7 +27,7 @@ const OrderDetail = ({ id }) => {
 
   if (error && !order) return <ErrorState testid="order-error" message={error} onRetry={load} />;
   if (!order) return <Skeleton className="h-[480px] rounded-2xl bg-slate-200/70" />;
-  const finished = ["delivered", "picked_up", "completed"].includes(order.status);
+  const finished = order.status === "store_handoff";
 
   return (
     <div data-testid="order-detail" className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-card p-5">
@@ -39,9 +39,7 @@ const OrderDetail = ({ id }) => {
         <StatusBadge status={order.status} testid="order-detail-status" />
       </div>
       <Tracker order={order} />
-      <NavigateToStore order={order} />
-      {order.fulfillment === "delivery" && <MapPreview order={order} />}
-      {order.fulfillment === "delivery" && <p data-testid="store-delivery-note" className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">This store delivers by itself — call them directly for drop-off timing.</p>}
+      {order.fulfillment === "delivery" && <p data-testid="store-delivery-note" className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">Delivery, if offered, is arranged directly between you and the store. BlipOut does not coordinate or verify it.</p>}
       <AiOrderStatus order={order} onChanged={load} />
       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
         {order.items.map((i, k) => (
@@ -51,7 +49,7 @@ const OrderDetail = ({ id }) => {
       </ul>
       <div className="grid gap-2 sm:grid-cols-2">
         <Btn data-testid="rate-order-btn" disabled={!finished} onClick={() => setRateOpen(true)}><Star className="h-4 w-4" />{order.rating ? `Rated ${order.rating}/5` : "Rate order"}</Btn>
-        <Btn data-testid="report-issue-btn" variant="secondary" onClick={() => setIssueOpen(true)}><LifeBuoy className="h-4 w-4" />Ask Blip AI for refund</Btn>
+        <Btn data-testid="report-issue-btn" variant="secondary" onClick={() => setIssueOpen(true)}><LifeBuoy className="h-4 w-4" />Request a refund</Btn>
       </div>
       <RatingDialog order={order} open={rateOpen} onOpenChange={setRateOpen} onDone={load} />
       <IssueSheet order={order} open={issueOpen} onOpenChange={setIssueOpen} onDone={load} />
@@ -81,7 +79,7 @@ export default function Orders() {
   return (
     <div className="mx-auto max-w-7xl px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16">
       <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Orders</h1>
-      <p className="mt-2 text-sm text-slate-500">Track live orders, rate deliveries and get help.</p>
+      <p className="mt-2 text-sm text-slate-500">See store order updates, manage refunds and contact stores directly about their own delivery arrangements.</p>
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="space-y-2">
           {state.loading ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-2xl bg-slate-200/70" />)

@@ -13,7 +13,7 @@ const Nav = () => {
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-[#FAF7F2]/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
         <Link to="/" data-testid="landing-logo" className="notranslate flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-slate-900 font-display text-lg font-bold text-indigo-300">b</span>
+          <img src="/blipout-twa-192.png" alt="" className="h-9 w-9 rounded-xl object-cover" />
           <span className="font-display text-xl font-semibold tracking-tight text-slate-900">BlipOut</span>
         </Link>
         <nav className="ml-8 hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
@@ -69,14 +69,14 @@ const HeroVisual = () => (
 );
 
 const ROLES = [
-  { icon: ShoppingBag, key: "customer", title: "Customer", text: "Discover nearby stores & thelas, get directions, order pickup or delivery.", cta: "Start exploring", to: "/shop" },
-  { icon: Store, key: "shop", title: "Shop / Store", text: "Fixed neighborhood shop with catalog, store pickup & optional home delivery.", cta: "List my shop", to: "/login?mode=signup&as=shop" },
+  { icon: ShoppingBag, key: "customer", title: "Customer", text: "Discover nearby stores & thelas, get directions, and order for pickup or store-arranged delivery.", cta: "Start exploring", to: "/shop" },
+  { icon: Store, key: "shop", title: "Shop / Store", text: "Fixed neighborhood shop with a catalog, store pickup and optional store-arranged delivery.", cta: "List my shop", to: "/login?mode=signup&as=shop" },
   { icon: Radio, key: "thela", title: "Thela / Street Cart", text: "Mobile cart or stall — pin today's live GPS spot so nearby buyers can walk right to you.", cta: "Put my thela on the map", to: "/login?mode=signup&as=thela", accent: true },
 ];
 
 const STEPS = [
   [Search, "Open BlipOut", "See shops and thelas within 10 km, live open status and what's in stock."],
-  [Footprints, "Walk in or order", "Tap Get Directions to walk over, or order for store pickup or home delivery."],
+  [Footprints, "Walk in or order", "Tap Get Directions to walk over, choose store pickup, or ask the store about delivery it arranges itself."],
   [Bike, "Pay direct", "Pay the shop directly with UPI or card via Razorpay. No middleman markup."],
 ];
 
@@ -113,7 +113,7 @@ export default function Landing() {
               Your neighbourhood, <span className="bg-gradient-to-r from-indigo-600 to-indigo-400 bg-clip-text text-transparent">in stock</span> and one tap away.
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
-              Find the kirana, chemist, bakery and the thela on the corner. See who's open, walk right over, or order for pickup and delivery.
+              Find the kirana, chemist, bakery and the thela on the corner. See who's open, walk right over, or order for pickup and store-arranged delivery.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link to="/shop" data-testid="hero-explore-btn" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 text-sm font-semibold text-white shadow-card-hover hover:bg-slate-800">

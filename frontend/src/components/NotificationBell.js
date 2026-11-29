@@ -4,7 +4,7 @@ import { Bell, BellRing, Package, Flame, MessageCircle, Star, Info, Sparkles, XC
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAuth } from "@/context/AuthContext";
 import { useShop } from "@/context/ShopContext";
-import { api, asList } from "@/lib/api";
+import { api, asList, errorMessage } from "@/lib/api";
 import { toNote } from "@/lib/normalize";
 import { when } from "@/components/Dash";
 
@@ -15,6 +15,7 @@ export default function NotificationBell({ dark = false }) {
   const { isAuthed } = useAuth();
   const { localNotes, markLocalRead } = useShop();
   const [server, setServer] = useState([]);
+  const [serverError, setServerError] = useState(null);
   const [perm, setPerm] = useState(canPush ? Notification.permission : "denied");
   const seen = useRef(null);
   const nav = useNavigate();
@@ -22,7 +23,9 @@ export default function NotificationBell({ dark = false }) {
   useEffect(() => {
     if (!isAuthed) { setServer([]); return; }
     let live = true;
-    const run = () => api.notifications().then((d) => live && setServer(asList(d, "notifications").map(toNote))).catch(() => {});
+    const run = () => api.notifications()
+      .then((d) => { if (live) { setServer(asList(d, "notifications").map(toNote)); setServerError(null); } })
+      .catch((e) => { if (live) setServerError(errorMessage(e)); });
     run();
     const t = setInterval(run, 20000);
     return () => { live = false; clearInterval(t); };
@@ -34,15 +37,20 @@ export default function NotificationBell({ dark = false }) {
   useEffect(() => {
     const ids = new Set(unread.map((n) => n.id));
     if (seen.current && perm === "granted" && document.hidden)
-      unread.filter((n) => !seen.current.has(n.id)).slice(0, 3).forEach((n) => new Notification(n.title, { body: n.body, icon: "/favicon.ico", tag: n.id }));
+      unread.filter((n) => !seen.current.has(n.id)).slice(0, 3).forEach((n) => new Notification(n.title, { body: n.body, icon: "/blipout-logo.png", tag: n.id }));
     seen.current = ids;
   }, [unread.map((n) => n.id).join(), perm]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = (o) => {
+  const open = async (o) => {
     if (o || !unread.length) return;
     markLocalRead();
-    setServer((s) => s.map((n) => ({ ...n, read: true })));
-    if (isAuthed && server.some((n) => !n.read)) api.readNotifications().catch(() => {});
+    if (isAuthed && server.some((n) => !n.read)) {
+      try {
+        await api.readNotifications();
+        setServer((s) => s.map((n) => ({ ...n, read: true })));
+        setServerError(null);
+      } catch (e) { setServerError(errorMessage(e)); }
+    }
   };
 
   return (
@@ -60,6 +68,7 @@ export default function NotificationBell({ dark = false }) {
           )}
         </div>
         <div data-testid="notif-list" className="max-h-96 overflow-y-auto">
+          {serverError && <p role="alert" className="border-b border-rose-100 bg-rose-50 px-4 py-2 text-xs text-rose-700">{serverError}</p>}
           {!all.length ? (
             <div data-testid="notif-empty" className="px-6 py-10 text-center">
               <Bell className="mx-auto h-6 w-6 text-slate-300" />

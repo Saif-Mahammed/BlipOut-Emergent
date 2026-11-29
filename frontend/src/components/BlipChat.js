@@ -47,7 +47,7 @@ export default function BlipChat() {
     setText(""); setMsgs((m) => [...m, { role: "user", text: msg }]); setBusy(true);
     try {
       const d = await api.aiChat({ session_id: session, message: msg, context: { page: pathname, role: role || "guest", lat: location?.lat ?? null, lng: location?.lng ?? null, region: region.lang } });
-      setMsgs((m) => [...m, { role: "ai", text: d?.reply ?? d?.message ?? "…", actions: d?.actions || [] }]);
+      setMsgs((m) => [...m, { role: "ai", text: d?.text ?? d?.reply ?? d?.message ?? "I couldn't prepare a reply just now. Please try again.", actions: d?.actions || [] }]);
     } catch (e) { setMsgs((m) => [...m, { role: "ai", error: true, text: errorMessage(e) }]); }
     setBusy(false);
   };

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { ArrowLeft, ShieldCheck, ShoppingBag, Store, Radio, LocateFixed, Check } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { useAuth, ROLE_HOME } from "@/context/AuthContext";
-import { api, errorMessage, loadScript } from "@/lib/api";
+import { api, errorMessage, loadScript, TOKEN_KEY } from "@/lib/api";
 import { pickToken, pickUser } from "@/lib/normalize";
 import { Btn } from "@/components/Primitives";
 import ResponsiveSheet from "@/components/ResponsiveSheet";
@@ -74,8 +74,8 @@ const OtpStep = ({ phone, otp, setOtp, busy, left, onVerify, onResend, onBack })
 );
 
 const ROLE_OPTS = [
-  ["customer", "Customer", "Discover nearby stores & thelas, get directions, order pickup or delivery.", ShoppingBag],
-  ["shop", "Shop / Store", "Fixed neighborhood shop with catalog, store pickup & optional home delivery.", Store],
+  ["customer", "Customer", "Discover nearby stores & thelas, get directions, and order for pickup or store-arranged delivery.", ShoppingBag],
+  ["shop", "Shop / Store", "Fixed neighborhood shop with a catalog, store pickup and optional store-arranged delivery.", Store],
   ["thela", "Thela / Street Cart", "Mobile cart or stall — pin today's live GPS spot so nearby buyers can walk right to you.", Radio],
 ];
 
@@ -100,9 +100,15 @@ const RoleStep = ({ value, onChange, onNext }) => (
 
 const inputCls = "h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 shadow-card outline-none focus:border-slate-900";
 
-const DetailsStep = ({ role, busy, onBack, onDone }) => {
+const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
   const [name, setName] = useState("");
   const [storeName, setStoreName] = useState("");
+  const [storeEmail, setStoreEmail] = useState(user?.email || "");
+  const [addressLine1, setAddressLine1] = useState("");
+  const [locality, setLocality] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [pincode, setPincode] = useState("");
   const [spot, setSpot] = useState(null);
   const [locating, setLocating] = useState(false);
   const seller = role !== "customer";
@@ -115,13 +121,23 @@ const DetailsStep = ({ role, busy, onBack, onDone }) => {
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
-  const ok = name.trim() && (!seller || storeName.trim()) && (role !== "thela" || spot);
+  const ok = name.trim() && (!seller || (storeName.trim() && storeEmail.trim() && addressLine1.trim().length >= 4 && locality.trim() && city.trim() && state.trim() && pincode.trim().length >= 4)) && (role !== "thela" || spot);
   return (
     <>
       <Header onBack={onBack} title={seller ? (role === "thela" ? "Set up your thela" : "Set up your shop") : "Complete your profile"} text={seller ? "Buyers within 10 km will find you on BlipOut." : "One last step so stores know who they're serving."} />
       <div className="mt-6 space-y-3">
         <input data-testid="profile-name-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className={inputCls} />
         {seller && <input data-testid="store-name-input" value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={role === "thela" ? "Thela name, e.g. Raju's Chaat" : "Shop name"} className={inputCls} />}
+        {seller && <>
+          <input data-testid="store-email-input" type="email" value={storeEmail} onChange={(e) => setStoreEmail(e.target.value)} placeholder="Store email" className={inputCls} />
+          <input data-testid="store-address-input" value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} placeholder="Street address" className={inputCls} />
+          <div className="grid grid-cols-2 gap-3">
+            <input value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Locality" className={inputCls} />
+            <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" className={inputCls} />
+            <input value={state} onChange={(e) => setState(e.target.value)} placeholder="State" className={inputCls} />
+            <input value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" placeholder="PIN code" className={inputCls} />
+          </div>
+        </>}
         {seller && (
           <button data-testid="signup-pin-location" onClick={pin} disabled={locating}
             className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors ${spot ? "border-emerald-600/30 bg-emerald-50" : "border-dashed border-slate-300 bg-white hover:border-slate-900"}`}>
@@ -132,7 +148,7 @@ const DetailsStep = ({ role, busy, onBack, onDone }) => {
             </span>
           </button>
         )}
-        <Btn data-testid="profile-submit-btn" disabled={!ok || busy} onClick={() => onDone({ name: name.trim(), storeName: storeName.trim(), spot })} className="h-12 w-full">
+        <Btn data-testid="profile-submit-btn" disabled={!ok || busy} onClick={() => onDone({ name: name.trim(), storeName: storeName.trim(), storeEmail: storeEmail.trim(), addressLine1: addressLine1.trim(), locality: locality.trim(), city: city.trim(), state: state.trim(), pincode: pincode.trim(), spot })} className="h-12 w-full">
           {busy ? "Setting up…" : seller ? "Create my listing" : "Start exploring"}
         </Btn>
       </div>
@@ -141,7 +157,7 @@ const DetailsStep = ({ role, busy, onBack, onDone }) => {
 };
 
 export default function Login() {
-  const { isAuthed, role: authRole, signIn, retrySession } = useAuth();
+  const { isAuthed, role: authRole, signIn } = useAuth();
   const nav = useNavigate();
   const [step, setStep] = useState("phone");
   const [phone, setPhone] = useState("");
@@ -208,20 +224,47 @@ export default function Login() {
     }, (e) => { setOtp(""); fail(e?.message ? e : { message: "Incorrect code. Please try again." }); }, reqId.current);
   };
 
-  const finishProfile = async ({ name, storeName, spot }) => {
+  const finishProfile = async ({ name, storeName, storeEmail, addressLine1, locality, city, state, pincode, spot }) => {
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, role }));
     if (role === "customer") {
       setBusy(true);
-      await api.updateProfile({ name, role: "customer" }).catch(() => toast("Saved on this device — we'll sync your name later"));
+      try {
+        await api.updateProfile({ name });
+        const session = await api.session();
+        const profile = pickUser(session);
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (!profile || !token) throw new Error("Your profile was saved, but the session could not be refreshed. Please sign in again.");
+        signIn(token, profile);
+        toast.success(`Welcome, ${name.split(" ")[0]}`);
+        go(profile);
+      } catch (error) { toast.error(error.response ? errorMessage(error) : error.message); }
       setBusy(false);
-      toast.success(`Welcome, ${name.split(" ")[0]}`);
-      return go({ ...pending.current, name });
+      return;
     }
     setBusy(true);
     try {
-      await api.createStore({ name: storeName, vendor_type: role, owner_name: name, pickup_enabled: true, delivery_enabled: false, ...(spot && { lat: spot.lat, lng: spot.lng, location_updated_at: new Date().toISOString() }) });
+      await api.updateProfile({ name });
+      await api.createStore({
+        businessName: storeName,
+        legalName: storeName,
+        vendorType: "KIRANA",
+        description: role === "thela" ? "Store-managed mobile vendor listing." : "Neighborhood store on BlipOut.",
+        phone: pending.current?.phone || "",
+        email: storeEmail,
+        addressLine1,
+        locality,
+        city,
+        state,
+        pincode,
+        billingAddress: addressLine1,
+        ...(spot && { latitude: spot.lat, longitude: spot.lng }),
+      });
+      const session = await api.session();
+      const profile = pickUser(session);
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!profile || !token) throw new Error("Your store was created, but the session could not be refreshed. Please sign in again.");
+      signIn(token, profile);
       toast.success(role === "thela" ? "Your thela is on the map" : "Your shop is listed");
-      retrySession();
       nav("/store", { replace: true });
     } catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);
@@ -234,7 +277,7 @@ export default function Login() {
           {step === "phone" && <PhoneStep phone={phone} setPhone={setPhone} busy={busy || !ready} onSend={send} signup={signup} setMode={setMode} />}
           {step === "otp" && <OtpStep phone={phone} otp={otp} setOtp={setOtp} busy={busy} left={left} onVerify={verify} onResend={resend} onBack={() => setStep("phone")} />}
           {step === "role" && <RoleStep value={role} onChange={setRole} onNext={() => setStep("details")} />}
-          {step === "details" && <DetailsStep role={role} busy={busy} onBack={() => setStep("role")} onDone={finishProfile} />}
+          {step === "details" && <DetailsStep role={role} busy={busy} user={pending.current} onBack={() => setStep("role")} onDone={finishProfile} />}
           <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-slate-400"><ShieldCheck className="h-3.5 w-3.5" />Secured by MSG91 · We never share your number</p>
         </div>
       </ResponsiveSheet>

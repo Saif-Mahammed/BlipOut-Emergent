@@ -20,7 +20,7 @@ export const FavButton = ({ id, className = "" }) => {
 export const FulfillmentBadge = ({ deliveryEnabled, testid }) => (
   <Badge tone={deliveryEnabled ? "slate" : "amber"} testid={testid}>
     {deliveryEnabled ? <Bike className="h-3 w-3" /> : <StoreIcon className="h-3 w-3" />}
-    {deliveryEnabled ? "Delivery & Pickup" : "Store Pickup Only"}
+    {deliveryEnabled ? "Store delivery · Pickup" : "Store pickup only"}
   </Badge>
 );
 

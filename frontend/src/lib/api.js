@@ -1,97 +1,167 @@
 import axios from "axios";
 
-export const API_BASE = process.env.REACT_APP_API_BASE_URL || "https://api.blipout.tech";
+export const API_BASE = (process.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_API_BASE_URL || "https://api.blipout.com").replace(/\/$/, "");
 export const TOKEN_KEY = "blipout_token";
 
-const http = axios.create({ baseURL: API_BASE, timeout: 10000 });
+const http = axios.create({ baseURL: `${API_BASE}/api/v1`, timeout: 15000 });
 http.interceptors.request.use((cfg) => {
-  const t = localStorage.getItem(TOKEN_KEY);
-  if (t) cfg.headers.Authorization = `Bearer ${t}`;
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) cfg.headers.Authorization = `Bearer ${token}`;
   return cfg;
 });
 
-const data = (p) => p.then((r) => r.data?.data ?? r.data);
-
-export const errorMessage = (e) => {
-  if (!e?.response) return "Can't reach BlipOut servers right now. Please try again shortly.";
-  const d = e.response.data || {};
-  return d.message || d.error || (typeof d.detail === "string" ? d.detail : null) || `Request failed (${e.response.status})`;
+const data = (request) => request.then((response) => response.data?.data ?? response.data);
+const fileBody = (file, field = "image") => {
+  const body = new FormData();
+  body.append(field, file);
+  return body;
+};
+const list = (value, key) => Array.isArray(value) ? value : Array.isArray(value?.[key]) ? value[key] : Array.isArray(value?.data) ? value.data : [];
+const isUuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || ""));
+const productInput = (body = {}) => ({
+  ...body,
+  storeId: body.storeId || body.store_id,
+  stockQty: Number(body.stockQty ?? body.stock_qty ?? body.stock ?? 0),
+  imageUrl: body.imageUrl || body.image_url,
+  comparePrice: body.comparePrice ?? body.mrp,
+  isActive: body.isActive ?? body.is_active,
+});
+const storeInput = (body = {}) => {
+  const { is_open: isOpen, delivery_enabled: deliveryEnabled, pickup_enabled: pickupEnabled, lat, lng, location_updated_at: locationUpdatedAt, specials_updated_at: specialsUpdatedAt, ...rest } = body;
+  return {
+    ...rest,
+    ...(isOpen !== undefined && { visibilityActive: isOpen }),
+    ...(deliveryEnabled !== undefined && { selfDeliveryEnabled: deliveryEnabled }),
+    ...(pickupEnabled !== undefined && { pickupEnabled }),
+    ...(lat !== undefined && { latitude: Number(lat) }),
+    ...(lng !== undefined && { longitude: Number(lng) }),
+    ...(locationUpdatedAt !== undefined && { locationUpdatedAt }),
+    ...(specialsUpdatedAt !== undefined && { specialsUpdatedAt }),
+    ...(Array.isArray(body.specials) && { specials: body.specials.map((item) => ({ ...item, price: item.price == null ? undefined : Number(item.price) })) }),
+  };
 };
 
-export const asList = (d, ...keys) => {
-  if (Array.isArray(d)) return d;
-  for (const k of [...keys, "items", "results", "data"]) if (Array.isArray(d?.[k])) return d[k];
+export const errorMessage = (error) => {
+  if (!error?.response) return "Can't reach BlipOut servers right now. Please try again shortly.";
+  const payload = error.response.data || {};
+  return payload.error?.message || payload.message || payload.error || (typeof payload.detail === "string" ? payload.detail : null) || `Request failed (${error.response.status})`;
+};
+
+export const asList = (value, ...keys) => {
+  if (Array.isArray(value)) return value;
+  for (const key of [...keys, "items", "results", "data"]) if (Array.isArray(value?.[key])) return value[key];
   return [];
 };
 
+const publicStores = (params = {}) => data(http.get("/public/stores", { params: {
+  lat: params.lat,
+  lon: params.lng ?? params.lon,
+  search: params.search ?? params.q,
+  limit: params.limit,
+} }));
+const publicProducts = (params = {}) => data(http.get(params.storeId ? "/products" : "/public/products", { params: {
+  storeId: params.storeId,
+  search: params.search ?? params.q,
+  lat: params.lat,
+  lon: params.lng ?? params.lon,
+} }));
+const ownStores = () => data(http.get("/stores/mine"));
+
 export const api = {
-  verifyWidgetOtp: (accessToken) => data(http.post("/api/auth/verify-widget-otp", { accessToken })),
-  session: () => data(http.get("/api/session")),
-  stores: (params) => data(http.get("/api/stores", { params })),
-  store: (id) => data(http.get(`/api/stores/${id}`)),
-  products: (params) => data(http.get("/api/products", { params })),
-  getCart: () => data(http.get("/api/cart")),
-  saveCart: (body) => data(http.post("/api/cart", body)),
-  createRazorpayOrder: (body) => data(http.post("/api/razorpay/create-order", body)),
-  verifyRazorpay: (body) => data(http.post("/api/razorpay/verify", body)),
-  createOrder: (body) => data(http.post("/api/orders", body)),
-  orders: () => data(http.get("/api/orders")),
-  order: (id) => data(http.get(`/api/orders/${id}`)),
-  rateOrder: (id, body) => data(http.post(`/api/orders/${id}/rating`, body)),
-  wallet: () => data(http.get("/api/wallet")),
-  topupWallet: (body) => data(http.post("/api/wallet/topup", body)),
-  createDispute: (body) => data(http.post("/api/disputes", body)),
-  updateProfile: (body) => data(http.patch("/api/profile", body)),
-  createStore: (body) => data(http.post("/api/stores", body)),
-  updateStore: (id, body) => data(http.patch(`/api/stores/${id}`, body)),
-  storeOrders: (storeId) => data(http.get("/api/orders", { params: { storeId } })),
-  updateOrderStatus: (id, status) => data(http.patch(`/api/orders/${id}/status`, { status })),
-  uploadProof: (id, file) => {
-    const fd = new FormData();
-    fd.append("photo", file);
-    return data(http.post(`/api/orders/${id}/proof`, fd));
+  verifyWidgetOtp: (accessToken) => data(http.post("/auth/verify-widget-otp", { accessToken })),
+  session: () => data(http.get("/profile/bootstrap")),
+  stores: publicStores,
+  store: async (id) => {
+    const owned = await ownStores();
+    const store = list(owned, "stores").find((item) => String(item.id) === String(id));
+    if (!store) throw new Error("Store not found");
+    return { store };
   },
-  createProduct: (body) => data(http.post("/api/products", body)),
-  updateProduct: (id, body) => data(http.patch(`/api/products/${id}`, body)),
-  settlements: (storeId) => data(http.get(`/api/stores/${storeId}/settlements`)),
-  storeDisputes: (storeId) => data(http.get("/api/disputes", { params: { storeId } })),
-  adminOverview: () => data(http.get("/api/admin/overview")),
-  adminStores: () => data(http.get("/api/admin/stores")),
-  adminUpdateStore: (id, body) => data(http.patch(`/api/admin/stores/${id}`, body)),
-  adminDisputes: () => data(http.get("/api/admin/disputes")),
-  resolveDispute: (id, body) => data(http.post(`/api/admin/disputes/${id}/resolve`, body)),
-  uploadStoreCover: (id, file) => {
-    const fd = new FormData();
-    fd.append("photo", file);
-    return data(http.post(`/api/stores/${id}/cover`, fd));
+  products: publicProducts,
+  getCart: () => data(http.get("/cart")),
+  saveCart: (body) => data(http.put("/cart", { items: (body.items || []).map((item) => ({
+    productId: item.productId || item.product_id,
+    storeId: item.storeId || item.store_id,
+    quantity: item.quantity,
+    unitPrice: item.unitPrice ?? item.price,
+  })) })),
+  previewOrder: (body) => data(http.post("/orders/preview", body)),
+  createRazorpayOrder: (body) => data(http.post("/payments/razorpay/create-order", body)),
+  verifyRazorpay: (body) => data(http.post("/payments/razorpay/verify", {
+    razorpay_order_id: body.razorpay_order_id,
+    razorpay_payment_id: body.razorpay_payment_id,
+    razorpay_signature: body.razorpay_signature,
+  })),
+  verifyStorePayment: (body) => data(http.post("/payments/razorpay/verify-store-order", {
+    razorpay_order_id: body.razorpay_order_id,
+    razorpay_payment_id: body.razorpay_payment_id,
+    razorpay_signature: body.razorpay_signature,
+    storeId: body.storeId,
+  })),
+  createOrder: (body) => data(http.post("/orders", body)),
+  orders: () => data(http.get("/orders")),
+  order: (id) => data(http.get(`/orders/${id}`)),
+  rateOrder: (id, body) => data(http.post("/engagement/reviews", { orderId: id, rating: body.rating, comment: body.comment })),
+  wallet: () => data(http.get("/wallet")),
+  topupWallet: (body) => data(http.post("/payments/razorpay/create-order", { amount: body.amount })),
+  createDispute: (body) => data(http.post("/disputes", body)),
+  updateProfile: (body) => data(http.patch("/profile/me", { fullName: body.fullName ?? body.name })),
+  createStore: (body) => data(http.post("/stores", body)),
+  updateStore: (id, body) => data(http.patch(`/stores/${id}`, storeInput(body))),
+  storeOrders: (storeId) => data(http.get("/orders", { params: { storeId } })),
+  updateOrderStatus: (id, status) => data(http.patch(`/orders/${id}/status`, { status })),
+  uploadProof: (id, file) => data(http.post(`/orders/${id}/proofs`, fileBody(file, "file"))),
+  createProduct: (body) => data(http.post("/products", productInput(body))),
+  updateProduct: (id, body) => data(http.patch(`/products/${id}`, productInput(body))),
+  settlements: () => data(http.get("/vendor/earnings")),
+  storeDisputes: () => data(http.get("/disputes")),
+  adminOverview: () => data(http.get("/admin/stats")),
+  adminStores: () => data(http.get("/admin/stores")),
+  adminUpdateStore: (id, body) => data(http.patch(`/admin/stores/${id}/onboarding`, { onboardingStatus: body.status === "suspended" ? "rejected" : body.status })),
+  adminDisputes: () => data(http.get("/disputes")),
+  resolveDispute: (id, body) => data(http.post(`/disputes/${id}/resolve`, {
+    status: body.resolution === "rejected" ? "rejected" : "resolved_for_user",
+    refundAmount: body.resolution === "rejected" ? 0 : Number(body.amount || 0),
+    resolutionSummary: body.resolution === "rejected" ? "Refund request reviewed and declined." : "Customer refund approved to BlipOut wallet.",
+  })),
+  uploadStoreCover: (id, file) => data(http.post(`/stores/${id}/banner`, fileBody(file))),
+  favorites: () => data(http.get("/engagement/favorites")),
+  addFavorite: (storeId) => data(http.post("/engagement/favorites", { storeId })),
+  removeFavorite: async (storeId) => {
+    const favorites = await data(http.get("/engagement/favorites"));
+    const favorite = list(favorites, "favorites").find((item) => String(item.store_id || item.storeId) === String(storeId));
+    if (!favorite?.id) return null;
+    return data(http.delete(`/engagement/favorites/${favorite.id}`));
   },
-  favorites: () => data(http.get("/api/favorites")),
-  addFavorite: (storeId) => data(http.post("/api/favorites", { store_id: storeId })),
-  removeFavorite: (storeId) => data(http.delete(`/api/favorites/${storeId}`)),
-  community: (params) => data(http.get("/api/community", { params })),
-  createPost: (body) => data(http.post("/api/community", body)),
-  likePost: (id) => data(http.post(`/api/community/${id}/like`)),
-  notifications: () => data(http.get("/api/notifications")),
-  readNotifications: () => data(http.post("/api/notifications/read")),
-  storeReviews: (id) => data(http.get(`/api/stores/${id}/reviews`)),
-  addReview: (id, body) => data(http.post(`/api/stores/${id}/reviews`, body)),
-  cancelOrder: (id, body) => data(http.post(`/api/orders/${id}/cancel`, body)),
-  aiRefund: (body) => data(http.post("/api/ai/refund-request", body)),
-  aiChat: (body) => data(http.post("/api/ai/chat", body, { timeout: 45000 })),
-  aiScanProduct: (file, storeId) => {
-    const fd = new FormData();
-    fd.append("photo", file);
-    if (storeId) fd.append("store_id", storeId);
-    return data(http.post("/api/ai/scan-product", fd, { timeout: 45000 }));
+  community: (params) => data(http.get("/public/community/posts", { params })),
+  createPost: (body) => data(http.post("/public/community/posts", body)),
+  likePost: (id) => data(http.post(`/public/community/posts/${id}/like`)),
+  notifications: () => data(http.get("/notifications")),
+  readNotifications: () => data(http.patch("/notifications/read-all")),
+  storeReviews: (id) => data(http.get("/engagement/reviews", { params: { storeId: id } })),
+  addReview: (id, body) => data(http.post("/engagement/reviews", { storeId: id, ...body })),
+  cancelOrder: (id) => data(http.post(`/ai/orders/${id}/cancel`, { confirm: true })),
+  aiRefund: (body) => data(http.post("/disputes", { orderId: body.orderId || body.order_id, disputeType: body.reason || "Order issue", description: body.description || "" })),
+  aiChat: (body) => data(http.post("/ai/chat", { message: body.message, language: body.language || "en", context: { page: body.context?.page || "" } }, { timeout: 45000 })),
+  aiScanProduct: async (file, storeId) => {
+    if (!storeId || !isUuid(storeId)) throw new Error("Select your store before scanning a product.");
+    const imageBase64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+      reader.onerror = () => reject(new Error("Could not read the selected photo."));
+      reader.readAsDataURL(file);
+    });
+    return data(http.post("/vendor/ai-scan/product/register", { image_base64: imageBase64, mime_type: file.type, storeId }, { timeout: 60000 }));
   },
 };
 
 const scripts = {};
 export const loadScript = (src) =>
   (scripts[src] ||= new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src; s.async = true;
-    s.onload = resolve;
-    s.onerror = () => { delete scripts[src]; reject(new Error(`Failed to load ${src}`)); };
-    document.body.appendChild(s);
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => { delete scripts[src]; reject(new Error(`Failed to load ${src}`)); };
+    document.body.appendChild(script);
   }));

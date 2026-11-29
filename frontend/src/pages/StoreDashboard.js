@@ -14,7 +14,7 @@ import Settlements from "@/components/store/Settlements";
 import CoverUpload from "@/components/store/CoverUpload";
 import SpecialsEditor from "@/components/store/SpecialsEditor";
 
-const FINAL = ["delivered", "picked_up", "cancelled"];
+const FINAL = ["store_handoff", "cancelled"];
 
 export default function StoreDashboard() {
   const { user, loading: authLoading, sessionError, retrySession } = useAuth();
@@ -40,8 +40,8 @@ export default function StoreDashboard() {
     <Shell testid="page-store" title={s?.name || "Store dashboard"} subtitle={s ? <span className="flex flex-wrap gap-1.5"><VendorBadge type={s.vendorType} testid="store-vendor-badge" /><FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid="store-mode-badge" /></span> : "Manage orders, catalog and payouts."}
       actions={s && (
         <div className="flex flex-wrap gap-2">
-          <Toggle testid="store-open-switch" label={s.isOpen ? "Store Open" : "Store Closed"} checked={s.isOpen} onChange={(v) => patchStore({ is_open: v })} />
-          <Toggle testid="store-delivery-switch" label="Offers Home Delivery" checked={s.deliveryEnabled} onChange={(v) => patchStore({ delivery_enabled: v, pickup_enabled: true })} />
+          <Toggle testid="store-open-switch" label={s.isOpen ? "Listing visible" : "Listing hidden"} checked={s.isOpen} onChange={(v) => patchStore({ is_open: v })} />
+          <Toggle testid="store-delivery-switch" label="Store-arranged delivery" checked={s.deliveryEnabled} onChange={(v) => patchStore({ delivery_enabled: v })} />
         </div>
       )}>
       {!storeId ? (

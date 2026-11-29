@@ -6,7 +6,7 @@ import ResponsiveSheet from "@/components/ResponsiveSheet";
 const KEY = "blipout_onboarded";
 const SLIDES = [
   { icon: PackageSearch, title: "Find what's in stock nearby", text: "Browse real neighborhood shops within 10 km.", tone: "from-slate-900 via-slate-800 to-indigo-900" },
-  { icon: Navigation, title: "Walk in or get it delivered", text: "Instant Google Maps directions, store pickup, or store-managed delivery.", tone: "from-slate-900 via-slate-800 to-emerald-900" },
+  { icon: Navigation, title: "Find the shop your way", text: "Get directions or choose store pickup. A store may separately offer its own delivery arrangements.", tone: "from-slate-900 via-slate-800 to-emerald-900" },
   { icon: BadgeIndianRupee, title: "Zero middleman markups", text: "Direct neighborhood prices with instant UPI & Razorpay checkout.", tone: "from-slate-900 via-indigo-950 to-slate-800" },
 ];
 

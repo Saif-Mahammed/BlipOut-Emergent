@@ -37,10 +37,7 @@ export const STATUS = {
   confirmed: ["Confirmed", "slate"],
   preparing: ["Preparing", "amber"],
   ready_for_pickup: ["Ready for pickup", "amber"],
-  out_for_delivery: ["Out for delivery", "amber"],
-  delivered: ["Delivered", "emerald"],
-  completed: ["Completed", "emerald"],
-  picked_up: ["Picked up", "emerald"],
+  store_handoff: ["Handed off by store", "emerald"],
   cancelled: ["Cancelled", "rose"],
 };
 export const StatusBadge = ({ status, testid }) => {

@@ -13,8 +13,9 @@ export default function ScanProduct({ storeId, open, onOpenChange, onCreated }) 
   const input = useRef(null);
   const [photo, setPhoto] = useState(null);
   const [f, setF] = useState(null);
+  const [draftId, setDraftId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const reset = () => { setPhoto(null); setF(null); };
+  const reset = () => { setPhoto(null); setF(null); setDraftId(null); };
 
   const scan = async (e) => {
     const file = e.target.files?.[0];
@@ -24,8 +25,9 @@ export default function ScanProduct({ storeId, open, onOpenChange, onCreated }) 
     setPhoto(URL.createObjectURL(file)); setF(null); setBusy(true);
     try {
       const d = await api.aiScanProduct(file, storeId);
-      const p = d?.product ?? d ?? {};
-      setF({ name: p.name ?? "", brand: p.brand ?? "", category: p.category ?? "", unit: p.unit ?? p.size ?? "", barcode: p.barcode ?? "", price: String(p.price ?? p.mrp ?? ""), mrp: String(p.mrp ?? ""), stock: String(p.stock ?? 10), description: p.description ?? "", image_url: p.image_url ?? "", in_stock: true, confidence: p.confidence ?? null });
+      const p = d?.scan ?? {};
+      setDraftId(d?.id || d?.product?.id || null);
+      setF({ name: p.name ?? d.name ?? "", brand: p.brand ?? "", category: p.category ?? "", unit: p.unit ?? p.size ?? d.unit ?? "unit", barcode: p.barcode ?? d.barcode ?? "", price: String(p.price_suggestion_inr ?? p.mrp_inr ?? d.price ?? ""), mrp: String(p.mrp_inr ?? d.compare_price ?? ""), stock: "0", description: p.description ?? d.description ?? "", image_url: "", in_stock: false, confidence: p.confidence ?? null });
       toast.success("Blip AI filled in the details — check and add");
     } catch (err) { toast.error(errorMessage(err)); setPhoto(null); }
     setBusy(false);
@@ -34,8 +36,9 @@ export default function ScanProduct({ storeId, open, onOpenChange, onCreated }) 
   const add = async () => {
     setBusy(true);
     try {
-      const { confidence, ...body } = f;
-      await api.createProduct({ ...body, store_id: storeId, price: Number(f.price), mrp: f.mrp ? Number(f.mrp) : null, stock: Number(f.stock || 0), source: "ai_scan" });
+      const { confidence, in_stock: inStock, ...body } = f;
+      if (!draftId) throw new Error("The scanned draft is missing. Scan the product again.");
+      await api.updateProduct(draftId, { ...body, price: Number(f.price), comparePrice: f.mrp ? Number(f.mrp) : undefined, stockQty: inStock ? Number(f.stock || 0) : 0, isActive: true });
       toast.success(`${f.name} added to inventory`); reset(); onCreated();
     } catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);
