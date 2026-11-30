@@ -53,7 +53,7 @@ const Group = ({ g, setQty, mode, setMode }) => (
       ))}
     </ul>
     <div className="space-y-1 border-t border-slate-100 px-4 py-3 text-sm">
-      {mode === "delivery" && <p className="text-xs leading-5 text-slate-500">Any delivery arrangements are made directly by the store.</p>}
+      {mode === "delivery" && !g.legalDisclosure?.fulfillmentTerms && <p className="text-xs leading-5 text-slate-500">Delivery arrangements are made directly by the store.</p>}
       <div className="flex justify-between font-semibold text-slate-900"><span>Subtotal</span><span data-testid={`cart-group-subtotal-${g.storeId}`} className="tabular-nums">{inr(g.subtotal)}</span></div>
     </div>
   </div>

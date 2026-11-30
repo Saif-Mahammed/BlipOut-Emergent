@@ -83,6 +83,7 @@ export const api = {
   acceptTnc: (body, token) => data(http.post("/api/v1/auth/tnc/accept", body, token
     ? { headers: { Authorization: `Bearer ${token}` } }
     : undefined)),
+  deleteAccount: (body = {}) => data(http.post("/api/v1/support/account-deletion", body)),
   session: async () => {
     const result = await data(http.get("/api/v1/profile/bootstrap"));
     const profile = result.profile || result.user || result;

@@ -25,7 +25,7 @@ const PRIVACY_SECTIONS = [
     title: "Stores and fulfillment",
     paragraphs: [
       "When you place an order, we share the information needed to fulfill it with the selected store, such as your order items, contact details, and chosen fulfillment information.",
-      "Stores are responsible for preparing orders and decide whether to offer pickup or arrange delivery independently. BlipOut does not arrange, perform, manage, track, or verify deliveries. Contact the store directly about any delivery it chooses to offer.",
+      "Each store is responsible for preparing and fulfilling its orders, including any delivery it chooses to arrange. BlipOut does not arrange or manage delivery; contact the store about its fulfillment options.",
     ],
   },
   {
@@ -79,7 +79,7 @@ const TERMS_SECTIONS = [
     title: "3. Orders and fulfillment",
     paragraphs: [
       "An order is subject to store availability and confirmation. The app may show order status and store handoff information to help you understand the order process.",
-      "Independent stores handle fulfillment and decide whether to offer pickup or arrange delivery on their own. BlipOut does not arrange, perform, manage, assign, track, verify, or guarantee deliveries. For delivery offered by a store, contact that store directly.",
+      "Stores handle fulfillment and may offer pickup or arrange delivery independently. BlipOut does not arrange or manage delivery; contact the store about an option it offers.",
     ],
   },
   {
@@ -148,7 +148,7 @@ export function PrivacyPolicy() {
     <LegalPage
       kind="Privacy Policy"
       title="Your privacy at BlipOut"
-      intro="This policy explains what information BlipOut uses, how it supports local discovery and orders, and the choices available to you. Stores remain responsible for their own fulfillment and any delivery they independently arrange."
+      intro="This policy explains what information BlipOut uses to support local discovery and orders, and the choices available to you."
       sections={PRIVACY_SECTIONS}
     />
   );
@@ -168,7 +168,7 @@ export function TermsAndConditions() {
 const REFUND_SECTIONS = [
   { title: "Seller acceptance", paragraphs: ["Stores are expected to accept a paid order within 10 minutes. If a seller does not accept within that period, the system may cancel the order and initiate a refund to the original payment method or wallet as applicable."] },
   { title: "Cancellation and issue review", paragraphs: ["Customers may cancel while the order is eligible in the app. Once preparation begins, contact the store or raise an order issue ticket. Opening an eligible issue ticket places the order into disputed status and keeps any protected settlement hold in place until an administrator reviews and resolves the ticket.", "An administrator may approve a full refund, a partial refund, or release an eligible settlement after reviewing order records and the available evidence. Raising a ticket does not guarantee a particular outcome."] },
-  { title: "Store fulfillment and delivery", paragraphs: ["The independent store is responsible for preparing the order and any pickup or delivery it elects to offer. BlipOut does not arrange or manage delivery. For a delivery arranged by a store, contact that store directly.", "For a store-arranged handoff supported by the app, the customer provides the 4-digit handoff code to the store only after receiving the order. A verified code starts the post-handoff issue window and protected settlement period configured by the service."] },
+  { title: "Store fulfillment and delivery", paragraphs: ["The store prepares and fulfills its orders, including any optional delivery it arranges. BlipOut does not arrange or manage delivery; contact the store about its fulfillment options.", "For a store-arranged handoff supported by the app, give the 4-digit handoff code to the store only after receiving the order. A verified code starts the post-handoff issue window and protected settlement period configured by the service."] },
   { title: "Refund processing", paragraphs: ["Approved refunds are initiated through the original payment channel when available, or credited to the BlipOut wallet where permitted. Razorpay, banks, and payment networks control final posting times. Contact support with your ticket number if a refund is not reflected after the provider's stated processing window."] },
 ];
 

@@ -216,16 +216,27 @@ export default function Login() {
 
   if (isAuthed && step === "phone" && !busy) return <Navigate to={ROLE_HOME[authRole] || "/shop"} replace />;
 
-  const fail = (e) => { setBusy(false); toast.error(e?.message || "Something went wrong. Please try again."); };
+  const fail = (e) => {
+    setBusy(false);
+    const detail = [e?.message, e?.code, e?.error, e?.data?.message, e?.response?.data?.message]
+      .filter(Boolean).join(" ");
+    if (/ip[\s_-]*blocked|blocked[\s_-]*ip/i.test(detail)) {
+      toast.error("MSG91 has temporarily blocked OTP requests from this network. Try another network or contact BlipOut support to clear the provider block.");
+      return;
+    }
+    toast.error(e?.message || "Something went wrong. Please try again.");
+  };
   const go = (user) => nav(ROLE_HOME[user?.role] || "/shop", { replace: true });
 
   const send = () => {
+    if (busy) return;
     if (!ready || !window.sendOtp) return toast.error("Secure sign-in is still loading");
     setBusy(true);
     window.sendOtp(`91${phone}`, (d) => { reqId.current = d?.message; setBusy(false); setOtp(""); setStep("otp"); setLeft(RESEND_SECS); toast.success("Code sent"); }, fail);
   };
 
   const resend = () => {
+    if (busy || left > 0) return;
     setBusy(true);
     window.retryOtp(null, () => { setBusy(false); setOtp(""); setLeft(RESEND_SECS); toast.success("New code sent"); }, fail, reqId.current);
   };
