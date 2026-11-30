@@ -3,6 +3,18 @@ import axios from "axios";
 export const API_BASE = (process.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_API_BASE_URL || "https://api.blipout.tech").replace(/\/$/, "");
 export const TOKEN_KEY = "blipout_token";
 
+export function reportFrontendError({ message, stack = "", source = "frontend", severity = "high" }) {
+  const body = JSON.stringify({ message: String(message || "Frontend error").slice(0, 800),
+    stack: String(stack || "").slice(0, 4000), source, severity,
+    route: typeof window !== "undefined" ? window.location.pathname : "" });
+  const url = `${API_BASE}/api/v1/public/error-report`;
+  try {
+    if (typeof navigator !== "undefined" && navigator.sendBeacon
+      && navigator.sendBeacon(url, new Blob([body], { type: "application/json" }))) return;
+  } catch { /* Fall back to keepalive fetch. */ }
+  if (typeof fetch === "function") fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+}
+
 const http = axios.create({ baseURL: API_BASE, timeout: 10000 });
 http.interceptors.request.use((cfg) => {
   const t = localStorage.getItem(TOKEN_KEY);
