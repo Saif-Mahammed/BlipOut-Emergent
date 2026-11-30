@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Store, Bike, Lock } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -33,6 +33,13 @@ const Group = ({ g, setQty, mode, setMode }) => (
         </div>
       )}
     </div>
+    {g.legalDisclosure && <div className="mx-4 mt-3 rounded-xl bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">
+      <p><span className="font-semibold text-slate-800">Seller:</span> {g.legalDisclosure.legalBusinessName}</p>
+      <p><span className="font-semibold text-slate-800">Address:</span> {g.legalDisclosure.registeredAddress}</p>
+      <p><span className="font-semibold text-slate-800">Care:</span> {g.legalDisclosure.customerCarePhone || g.legalDisclosure.customerCareEmail || "Contact the store through its listing"}</p>
+      <p>{g.legalDisclosure.returnPolicy}</p>
+      <p>{g.legalDisclosure.fulfillmentTerms}</p>
+    </div>}
     <ul className="divide-y divide-slate-100">
       {g.lines.map(({ product: p, qty }) => (
         <li key={p.id} data-testid={`cart-line-${p.id}`} className="flex items-center gap-3 px-4 py-3">
@@ -160,6 +167,7 @@ export default function CartDrawer() {
               {groups.map((g) => <Group key={g.storeId} g={g} setQty={setQty} mode={modeOf(g)} setMode={(m) => setModes((s) => ({ ...s, [g.storeId]: m }))} />)}
             </div>
             <div className="space-y-2.5 border-t border-slate-200 bg-white p-4">
+              <p className="text-center text-[11px] text-slate-500">By placing an order, you agree to the <Link to="/terms" className="underline">Terms</Link> and <Link to="/refunds" className="underline">Refund Policy</Link>.</p>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-500">Total</span>
                 <span data-testid="cart-total" className="text-lg font-semibold tabular-nums text-slate-900">{inr(total)}</span>

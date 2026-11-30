@@ -13,6 +13,7 @@ import CatalogManager from "@/components/store/CatalogManager";
 import Settlements from "@/components/store/Settlements";
 import CoverUpload from "@/components/store/CoverUpload";
 import SpecialsEditor from "@/components/store/SpecialsEditor";
+import { openRazorpay } from "@/lib/razorpay";
 
 const FINAL = ["store_handoff", "cancelled"];
 
@@ -22,6 +23,7 @@ export default function StoreDashboard() {
   const store = useLoad(() => api.store(storeId).then((d) => toStore(d.store || d)), [storeId], !!storeId);
   const orders = useLoad(() => api.storeOrders(storeId).then((d) => asList(d, "orders").map(toOrder)), [storeId], !!storeId, 20000);
   const [tab, setTab] = useState("orders");
+  const [subscriptionBusy, setSubscriptionBusy] = useState(false);
 
   const s = store.data;
   const patchStore = async (body) => {
@@ -29,6 +31,22 @@ export default function StoreDashboard() {
     store.setData((x) => ({ ...x, ...(body.is_open !== undefined && { isOpen: body.is_open }), ...(body.delivery_enabled !== undefined && { deliveryEnabled: body.delivery_enabled }) }));
     try { await api.updateStore(storeId, body); toast.success("Store updated"); }
     catch (e) { store.setData(prev); toast.error(errorMessage(e)); }
+  };
+
+  const subscribeDiscovery = async () => {
+    setSubscriptionBusy(true);
+    try {
+      const order = await api.createProDiscoverySubscription(storeId);
+      const payment = await openRazorpay(order, { user, description: "BlipOut Pro Discovery · 30 days" });
+      await api.verifyProDiscoverySubscription(storeId, {
+        razorpayOrderId: payment.razorpay_order_id,
+        razorpayPaymentId: payment.razorpay_payment_id,
+        razorpaySignature: payment.razorpay_signature,
+      });
+      toast.success("Pro Discovery is active for 30 days");
+      await store.reload();
+    } catch (error) { toast.error(errorMessage(error)); }
+    finally { setSubscriptionBusy(false); }
   };
 
   const list = orders.data || [];
@@ -59,6 +77,10 @@ export default function StoreDashboard() {
             <Kpi testid="kpi-gross-sales" label="Gross Sales" value={orders.data ? inr(gross) : null} loading={orders.loading} hint="Today" />
             <Kpi testid="kpi-active-orders" label="Active Orders" value={orders.data ? active : null} loading={orders.loading} />
           </div>
+          {s?.listing_tier !== "PRO_DISCOVERY" && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
+            <div><p className="text-sm font-semibold text-slate-900">Get discovered nearby</p><p className="mt-0.5 text-xs text-slate-600">Pro Discovery boosts your listing within nearby distance bands.</p></div>
+            <button type="button" disabled={subscriptionBusy} onClick={subscribeDiscovery} className="h-10 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-60">{subscriptionBusy ? "Opening checkout…" : "Activate Pro Discovery"}</button>
+          </div>}
           <div className="mt-8 space-y-4">
             <SubTabs prefix="store-tab" value={tab} onChange={setTab} tabs={[["orders", "Order Queue"], ["storefront", s?.vendorType === "thela" ? "Daily Menu & Photo" : "Storefront & Specials"], ["catalog", "Catalog"], ["settlements", "Settlements & Returns"]]} />
             {tab === "orders" && <OrderQueue orders={orders} />}

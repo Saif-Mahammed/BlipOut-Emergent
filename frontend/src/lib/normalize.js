@@ -15,11 +15,14 @@ export const toStore = (s = {}) => ({
   rating: num(s.rating ?? s.avg_rating),
   distance: num(s.distance_km ?? s.distance),
   isOpen: s.visibility_active ?? s.visibilityActive ?? s.is_open ?? s.open ?? s.isOpen ?? true,
+  isSponsored: Boolean(s.is_sponsored ?? s.isSponsored),
+  legalDisclosure: s.legalDisclosure ?? s.legal_disclosure ?? null,
   deliveryEnabled: s.self_delivery_enabled ?? s.selfDeliveryEnabled ?? s.delivery_enabled ?? s.deliveryEnabled ?? false,
   pickupEnabled: s.pickup_enabled ?? true,
   vendorType: (s.vendor_type ?? s.vendorType ?? "shop").toLowerCase(),
   locationUpdatedAt: s.location_updated_at ?? null,
   status: (s.onboarding_status ?? s.onboardingStatus ?? s.status ?? s.approval_status ?? "approved").toLowerCase(),
+  kycStatus: String(s.kyc_status ?? "PENDING_VERIFICATION").toUpperCase(),
   owner: s.owner?.name ?? s.owner_name ?? s.owner?.phone ?? null,
   address: s.address_line_1 ?? s.addressLine1 ?? s.address?.line1 ?? s.address ?? null,
   lat: num(s.lat ?? s.latitude ?? s.location?.lat ?? s.location?.coordinates?.[1]),
@@ -70,6 +73,8 @@ export const toOrder = (o = {}) => {
     cancelledBy: (o.cancelled_by ?? o.cancellation?.by ?? null)?.toLowerCase?.() ?? null,
     autoCancelAt: o.auto_cancel_at ?? o.accept_by ?? null,
     refund: o.refund ? { status: (o.refund.status ?? "processing").toLowerCase(), amount: num(o.refund.amount) ?? num(o.total) ?? 0, note: o.refund.note ?? o.refund.message ?? null, by: o.refund.decided_by ?? null } : null,
+    buyerProtection: o.buyerProtection ?? o.buyer_protection ?? null,
+    protectionState: o.protection_state ?? o.protectionState ?? null,
   };
 };
 

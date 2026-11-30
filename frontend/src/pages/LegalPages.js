@@ -1,5 +1,7 @@
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { api, errorMessage } from "@/lib/api";
 
 const PRIVACY_SECTIONS = [
   {
@@ -62,7 +64,7 @@ const TERMS_SECTIONS = [
   {
     title: "1. Using BlipOut",
     paragraphs: [
-      "BlipOut provides local store discovery and ordering tools that connect customers with independent stores and sellers. By accessing the service, you agree to these Terms and the Privacy Policy. If you do not agree, do not use BlipOut.",
+      "BlipOut is strictly a hyperlocal discovery and payment-facilitation intermediary. We do not own, stock, sell, package, or control store inventory. By accessing the service, you agree to these Terms and the Privacy Policy. If you do not agree, do not use BlipOut.",
       "You must provide accurate account information, keep your sign-in details secure, and use the service lawfully. You are responsible for activity on your account.",
     ],
   },
@@ -77,14 +79,14 @@ const TERMS_SECTIONS = [
     title: "3. Orders and fulfillment",
     paragraphs: [
       "An order is subject to store availability and confirmation. The app may show order status and store handoff information to help you understand the order process.",
-      "The store is responsible for preparing the order and decides whether to offer pickup or arrange delivery independently. BlipOut does not arrange, perform, manage, assign, track, verify, or guarantee deliveries. For a delivery offered by a store, contact that store directly.",
+      "Independent stores handle fulfillment and decide whether to offer pickup or arrange delivery on their own. BlipOut does not arrange, perform, manage, assign, track, verify, or guarantee deliveries. For delivery offered by a store, contact that store directly.",
     ],
   },
   {
     title: "4. Payments, cancellations, and refunds",
     paragraphs: [
       "Payments may be processed by Razorpay or another provider shown at checkout. Payment-provider terms also apply. Wallet credits and debits are recorded by BlipOut and may be subject to verification and platform limits.",
-      "Cancellation and refund eligibility depends on the order status, payment method, applicable refund policy, and law. Where a refund is approved, processing time may depend on the payment provider or bank. Any applicable fees will be shown in the service or refund policy.",
+      "A store is asked to accept a paid order within 10 minutes. Eligible unsettled payments may remain on a protected settlement hold while the store prepares the order and during the stated issue window. A store must confirm the customer handoff using the 4-digit delivery code before settlement can be released. Cancellation and refund eligibility is described in the Refund and Cancellation Policy; provider or bank processing times may vary.",
     ],
   },
   {
@@ -160,5 +162,59 @@ export function TermsAndConditions() {
       intro="These Terms describe how customers, store owners, and sellers may use BlipOut. Please review them together with the Privacy Policy before continuing."
       sections={TERMS_SECTIONS}
     />
+  );
+}
+
+const REFUND_SECTIONS = [
+  { title: "Seller acceptance", paragraphs: ["Stores are expected to accept a paid order within 10 minutes. If a seller does not accept within that period, the system may cancel the order and initiate a refund to the original payment method or wallet as applicable."] },
+  { title: "Cancellation and issue review", paragraphs: ["Customers may cancel while the order is eligible in the app. Once preparation begins, contact the store or raise an order issue ticket. Opening an eligible issue ticket places the order into disputed status and keeps any protected settlement hold in place until an administrator reviews and resolves the ticket.", "An administrator may approve a full refund, a partial refund, or release an eligible settlement after reviewing order records and the available evidence. Raising a ticket does not guarantee a particular outcome."] },
+  { title: "Store fulfillment and delivery", paragraphs: ["The independent store is responsible for preparing the order and any pickup or delivery it elects to offer. BlipOut does not arrange or manage delivery. For a delivery arranged by a store, contact that store directly.", "For a store-arranged handoff supported by the app, the customer provides the 4-digit handoff code to the store only after receiving the order. A verified code starts the post-handoff issue window and protected settlement period configured by the service."] },
+  { title: "Refund processing", paragraphs: ["Approved refunds are initiated through the original payment channel when available, or credited to the BlipOut wallet where permitted. Razorpay, banks, and payment networks control final posting times. Contact support with your ticket number if a refund is not reflected after the provider's stated processing window."] },
+];
+
+export function RefundCancellationPolicy() {
+  return <LegalPage kind="Refund and Cancellation Policy" title="Refunds and cancellations" intro="This policy explains seller acceptance, protected settlement, issue reporting, and refund review for orders placed through BlipOut." sections={REFUND_SECTIONS} />;
+}
+
+export function GrievancePortal() {
+  const [officer, setOfficer] = useState(null);
+  const [ticketNumber, setTicketNumber] = useState("");
+  const [ticket, setTicket] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api.grievanceOfficer().then(setOfficer).catch(() => setOfficer({})); }, []);
+  const lookup = async (event) => {
+    event.preventDefault(); setBusy(true); setError(""); setTicket(null);
+    try { setTicket(await api.lookupTicket(ticketNumber)); } catch (err) { setError(errorMessage(err)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <main className="min-h-screen bg-[#F8FAFC] px-4 py-6 text-slate-800 sm:px-6 sm:py-10">
+      <article className="mx-auto max-w-4xl rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_16px_50px_rgba(15,23,42,0.06)] sm:p-9 lg:p-12">
+        <Link to="/" className="inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition hover:text-slate-950"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to BlipOut</Link>
+        <div className="mt-8 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-500"><ShieldCheck aria-hidden="true" className="h-4 w-4" /> BlipOut · Grievance Redressal · Version 1.0</div>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Grievance redressal</h1>
+        <p className="mt-5 max-w-3xl text-base leading-7 text-slate-600">For a grievance, contact the officer below. We aim to acknowledge every grievance within 48 hours.</p>
+        <section className="mt-8 rounded-2xl border border-slate-200 p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-slate-950">Grievance Officer</h2>
+          <dl className="mt-3 grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
+            <div><dt className="font-semibold text-slate-800">Name</dt><dd>{officer?.name || "Contact details are being updated"}</dd></div>
+            <div><dt className="font-semibold text-slate-800">Designation</dt><dd>{officer?.designation || "Grievance Officer"}</dd></div>
+            <div><dt className="font-semibold text-slate-800">Email</dt><dd>{officer?.email || "Not configured"}</dd></div>
+            <div><dt className="font-semibold text-slate-800">Phone</dt><dd>{officer?.phone || "Not configured"}</dd></div>
+          </dl>
+        </section>
+        <section className="mt-5 rounded-2xl border border-slate-200 p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-slate-950">Check a support ticket</h2>
+          <form onSubmit={lookup} className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <input required value={ticketNumber} onChange={(event) => setTicketNumber(event.target.value.toUpperCase())} placeholder="Enter ticket number" className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-400" />
+            <button disabled={busy} className="h-11 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Checking…" : "Check status"}</button>
+          </form>
+          {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
+          {ticket && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700"><p className="font-semibold">{ticket.ticket_number} · {ticket.status}</p><p className="mt-1">Opened {new Date(ticket.created_at).toLocaleString("en-IN")}{ticket.sla_deadline ? ` · response target ${new Date(ticket.sla_deadline).toLocaleString("en-IN")}` : ""}</p></div>}
+        </section>
+        <div className="mt-8 flex flex-wrap gap-4 border-t border-slate-200 pt-6 text-sm font-semibold"><Link className="text-slate-700 underline underline-offset-4" to="/terms">Terms</Link><Link className="text-slate-700 underline underline-offset-4" to="/refunds">Refund policy</Link><Link className="text-slate-700 underline underline-offset-4" to="/privacy">Privacy policy</Link></div>
+      </article>
+    </main>
   );
 }

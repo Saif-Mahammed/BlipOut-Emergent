@@ -8,7 +8,7 @@ import { toOrder, inr } from "@/lib/normalize";
 import { StatusBadge, ErrorState, EmptyState, Btn } from "@/components/Primitives";
 import { Tracker, RatingDialog, IssueSheet, AiOrderStatus } from "@/components/OrderParts";
 
-const FINAL = ["store_handoff", "cancelled"];
+const FINAL = ["delivered", "cancelled"];
 const when = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
 
 const OrderDetail = ({ id }) => {
@@ -17,7 +17,7 @@ const OrderDetail = ({ id }) => {
   const [rateOpen, setRateOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
 
-  const load = useCallback(() => api.order(id).then((d) => { setOrder(toOrder(d.order || d)); setError(null); }).catch((e) => setError(errorMessage(e))), [id]);
+  const load = useCallback(() => api.order(id).then((d) => { setOrder(toOrder({ ...(d.order || d), items: d.items || d.order?.items || [] })); setError(null); }).catch((e) => setError(errorMessage(e))), [id]);
   useEffect(() => { setOrder(null); load(); }, [load]);
   useEffect(() => {
     if (!order || FINAL.includes(order.status)) return;
@@ -27,7 +27,7 @@ const OrderDetail = ({ id }) => {
 
   if (error && !order) return <ErrorState testid="order-error" message={error} onRetry={load} />;
   if (!order) return <Skeleton className="h-[480px] rounded-2xl bg-slate-200/70" />;
-  const finished = order.status === "store_handoff";
+  const finished = order.status === "delivered";
 
   return (
     <div data-testid="order-detail" className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-card p-5">
@@ -40,6 +40,7 @@ const OrderDetail = ({ id }) => {
       </div>
       <Tracker order={order} />
       {order.fulfillment === "delivery" && <p data-testid="store-delivery-note" className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">Delivery, if offered, is arranged directly between you and the store. BlipOut does not coordinate or verify it.</p>}
+      {order.buyerProtection?.deliveryOtp && <div data-testid="buyer-delivery-otp" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"><p className="text-xs font-medium text-slate-600">Share this code with the store only when you receive the order</p><p className="mt-1 font-mono text-2xl font-bold tracking-[0.35em] text-slate-900">{order.buyerProtection.deliveryOtp}</p></div>}
       <AiOrderStatus order={order} onChanged={load} />
       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
         {order.items.map((i, k) => (

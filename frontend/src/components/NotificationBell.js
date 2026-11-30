@@ -53,6 +53,16 @@ export default function NotificationBell({ dark = false }) {
     }
   };
 
+  const openNotification = async (notification) => {
+    if (!notification.read && isAuthed) {
+      try {
+        await api.markNotificationRead(notification.id);
+        setServer((items) => items.map((item) => item.id === notification.id ? { ...item, read: true } : item));
+      } catch (e) { setServerError(errorMessage(e)); }
+    }
+    if (notification.link) nav(notification.link);
+  };
+
   return (
     <Popover onOpenChange={open}>
       <PopoverTrigger data-testid="notif-bell" aria-label="Notifications"
@@ -78,7 +88,7 @@ export default function NotificationBell({ dark = false }) {
           ) : all.slice(0, 30).map((n) => {
             const Icon = ICON[n.kind] || Info;
             return (
-              <button key={n.id} data-testid={`notif-${n.id}`} onClick={() => n.link && nav(n.link)}
+              <button key={n.id} data-testid={`notif-${n.id}`} onClick={() => openNotification(n)}
                 className={`flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 ${n.read ? "" : "bg-indigo-50/50"}`}>
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-900 text-indigo-300"><Icon className="h-4 w-4" /></span>
                 <span className="min-w-0 flex-1">

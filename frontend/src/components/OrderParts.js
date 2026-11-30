@@ -127,8 +127,8 @@ export const IssueSheet = ({ order, open, onOpenChange, onDone }) => {
   const submit = async () => {
     setBusy(true);
     try {
-      const d = await api.aiRefund({ order_id: order.id, reason, description: text, refund_requested: refund });
-      setResult({ decision: (d?.decision ?? d?.status ?? "escalated").toLowerCase(), amount: d?.amount ?? d?.refund?.amount ?? null, message: d?.message ?? d?.reply ?? null });
+      const d = await api.createOrderTicket(order.id, { category: reason, description: `${text.trim()}${refund ? "\nBuyer requests a refund." : ""}` });
+      setResult({ decision: "ticket", ticketNumber: d?.ticket_number, message: d?.ai_triage_summary || "Your order is now protected from settlement while support reviews the issue." });
       setText(""); onDone?.();
     } catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);
@@ -143,7 +143,7 @@ export const IssueSheet = ({ order, open, onOpenChange, onDone }) => {
         {result ? (
           <div data-testid="ai-refund-result" className="mt-4 space-y-4">
             <div className={`rounded-xl p-4 ${REFUND_TONE[result.decision] || "bg-slate-50 text-slate-700"}`}>
-              <p className="flex items-center gap-2 font-semibold capitalize"><Sparkles className="h-4 w-4" />{result.decision === "approved" ? `Refund approved${result.amount ? ` · ₹${result.amount}` : ""}` : result.decision === "rejected" ? "Refund not approved" : "Sent to the support team for review"}</p>
+              <p className="flex items-center gap-2 font-semibold capitalize"><Sparkles className="h-4 w-4" />{result.ticketNumber ? `Ticket ${result.ticketNumber} recorded` : "Sent to the support team for review"}</p>
               {result.message && <p className="mt-1 text-sm">{result.message}</p>}
             </div>
             <Btn data-testid="ai-refund-done" onClick={() => { setResult(null); onOpenChange(false); }} className="w-full">Done</Btn>

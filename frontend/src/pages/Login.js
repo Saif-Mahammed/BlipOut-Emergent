@@ -10,8 +10,8 @@ import { Btn } from "@/components/Primitives";
 import ResponsiveSheet from "@/components/ResponsiveSheet";
 import { LEGAL_ACCEPTANCE_KEY, LEGAL_ACCEPTANCE_VERSION } from "@/components/LegalConsentGate";
 
-const WIDGET_ID = process.env.REACT_APP_MSG91_WIDGET_ID || "366b43706875353736303534";
-const TOKEN_AUTH = process.env.REACT_APP_MSG91_TOKEN_AUTH || "512722TRkQQ8tdUhC6b0c4ef2P1";
+const WIDGET_ID = process.env.REACT_APP_MSG91_WIDGET_ID || "";
+const TOKEN_AUTH = process.env.REACT_APP_MSG91_TOKEN_AUTH || "";
 const OTP_LEN = Number(process.env.REACT_APP_MSG91_OTP_LENGTH || 4);
 const RESEND_SECS = 30;
 const PROFILE_KEY = "blipout_profile";
@@ -105,6 +105,15 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
   const [name, setName] = useState("");
   const [storeName, setStoreName] = useState("");
   const [storeEmail, setStoreEmail] = useState(user?.email || "");
+  const [legalName, setLegalName] = useState("");
+  const [panNumber, setPanNumber] = useState("");
+  const [gstRegistered, setGstRegistered] = useState(false);
+  const [gstin, setGstin] = useState("");
+  const [bankAccountName, setBankAccountName] = useState("");
+  const [bankAccountNumber, setBankAccountNumber] = useState("");
+  const [bankIfsc, setBankIfsc] = useState("");
+  const [businessType, setBusinessType] = useState("proprietorship");
+  const [routeTermsAccepted, setRouteTermsAccepted] = useState(false);
   const [addressLine1, setAddressLine1] = useState("");
   const [locality, setLocality] = useState("");
   const [city, setCity] = useState("");
@@ -122,15 +131,16 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
-  const ok = name.trim() && (!seller || (storeName.trim() && storeEmail.trim() && addressLine1.trim().length >= 4 && locality.trim() && city.trim() && state.trim() && pincode.trim().length >= 4)) && (role !== "thela" || spot);
+  const ok = name.trim() && (!seller || (storeName.trim() && legalName.trim() && storeEmail.trim() && addressLine1.trim().length >= 4 && locality.trim() && city.trim() && state.trim() && pincode.trim().length >= 4 && panNumber.trim() && (!gstRegistered || gstin.trim()) && bankAccountName.trim() && bankAccountNumber.trim() && bankIfsc.trim() && spot && routeTermsAccepted));
   return (
     <>
-      <Header onBack={onBack} title={seller ? (role === "thela" ? "Set up your thela" : "Set up your shop") : "Complete your profile"} text={seller ? "Buyers within 10 km will find you on BlipOut." : "One last step so stores know who they're serving."} />
+      <Header onBack={onBack} title={seller ? (role === "thela" ? "Set up your thela" : "Set up your shop") : "Complete your profile"} text={seller ? "Apply to serve buyers within 10 km. Your store appears after verification." : "One last step so stores know who they're serving."} />
       <div className="mt-6 space-y-3">
         <input data-testid="profile-name-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className={inputCls} />
         {seller && <input data-testid="store-name-input" value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={role === "thela" ? "Thela name, e.g. Raju's Chaat" : "Shop name"} className={inputCls} />}
         {seller && <>
           <input data-testid="store-email-input" type="email" value={storeEmail} onChange={(e) => setStoreEmail(e.target.value)} placeholder="Store email" className={inputCls} />
+          <input value={legalName} onChange={(e) => setLegalName(e.target.value)} placeholder="Legal business name" className={inputCls} />
           <input data-testid="store-address-input" value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} placeholder="Street address" className={inputCls} />
           <div className="grid grid-cols-2 gap-3">
             <input value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Locality" className={inputCls} />
@@ -139,18 +149,30 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
             <input value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" placeholder="PIN code" className={inputCls} />
           </div>
         </>}
+        {seller && <>
+          <input value={panNumber} onChange={(e) => setPanNumber(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} placeholder="PAN" autoComplete="off" className={inputCls} />
+          <label className="flex items-center gap-2 px-1 text-sm text-slate-700"><input type="checkbox" checked={gstRegistered} onChange={(e) => setGstRegistered(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />GST registered</label>
+          {gstRegistered && <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15))} placeholder="GSTIN" autoComplete="off" className={inputCls} />}
+          <input value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} placeholder="Bank account holder name" autoComplete="name" className={inputCls} />
+          <input value={bankAccountNumber} onChange={(e) => setBankAccountNumber(e.target.value.replace(/\s/g, "").slice(0, 35))} placeholder="Bank account number" inputMode="numeric" autoComplete="off" className={inputCls} />
+          <input value={bankIfsc} onChange={(e) => setBankIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11))} placeholder="IFSC code" autoComplete="off" className={inputCls} />
+          <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={inputCls} aria-label="Business type">
+            <option value="individual">Individual</option><option value="proprietorship">Proprietorship</option><option value="partnership">Partnership</option><option value="llp">LLP</option><option value="private_limited">Private limited</option><option value="public_limited">Public limited</option>
+          </select>
+          <label className="flex items-start gap-2 px-1 text-xs leading-5 text-slate-500"><input type="checkbox" checked={routeTermsAccepted} onChange={(e) => setRouteTermsAccepted(e.target.checked)} className="mt-1 h-4 w-4 rounded border-slate-300" />I authorize BlipOut to submit these details to Razorpay for seller settlement onboarding and accept Razorpay’s linked-account terms.</label>
+        </>}
         {seller && (
           <button data-testid="signup-pin-location" onClick={pin} disabled={locating}
             className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors ${spot ? "border-emerald-600/30 bg-emerald-50" : "border-dashed border-slate-300 bg-white hover:border-slate-900"}`}>
             <span className={`grid h-10 w-10 place-items-center rounded-xl ${spot ? "bg-emerald-600 text-white" : "bg-slate-900 text-white"}`}>{spot ? <Check className="h-5 w-5" /> : <LocateFixed className={`h-5 w-5 ${locating ? "animate-spin" : ""}`} />}</span>
             <span>
               <span className="block text-sm font-semibold text-slate-900">{spot ? "Location pinned" : locating ? "Finding you…" : role === "thela" ? "Pin today's live spot" : "Pin my shop location"}</span>
-              <span className="block text-xs text-slate-500">{spot ? `${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}` : role === "thela" ? "Required — you can update it anytime" : "Optional — helps buyers get directions"}</span>
+            <span className="block text-xs text-slate-500">{spot ? `${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}` : "Required for seller verification within the 10 km service area"}</span>
             </span>
           </button>
         )}
-        <Btn data-testid="profile-submit-btn" disabled={!ok || busy} onClick={() => onDone({ name: name.trim(), storeName: storeName.trim(), storeEmail: storeEmail.trim(), addressLine1: addressLine1.trim(), locality: locality.trim(), city: city.trim(), state: state.trim(), pincode: pincode.trim(), spot })} className="h-12 w-full">
-          {busy ? "Setting up…" : seller ? "Create my listing" : "Start exploring"}
+        <Btn data-testid="profile-submit-btn" disabled={!ok || busy} onClick={() => onDone({ name: name.trim(), storeName: storeName.trim(), storeEmail: storeEmail.trim(), legalName: legalName.trim(), panNumber, gstRegistered, gstin, bankAccountName: bankAccountName.trim(), bankAccountNumber, bankIfsc, businessType, routeTermsAccepted, addressLine1: addressLine1.trim(), locality: locality.trim(), city: city.trim(), state: state.trim(), pincode: pincode.trim(), spot })} className="h-12 w-full">
+          {busy ? "Setting up…" : seller ? "Submit for verification" : "Start exploring"}
         </Btn>
       </div>
     </>
@@ -174,6 +196,10 @@ export default function Login() {
   const setMode = (m) => setParams((p) => { const n = new URLSearchParams(p); if (m === "signup") n.set("mode", "signup"); else n.delete("mode"); return n; }, { replace: true });
 
   useEffect(() => {
+    if (!WIDGET_ID || !TOKEN_AUTH) {
+      toast.error("Secure sign-in is not configured. Please contact support.");
+      return;
+    }
     loadScript("https://verify.msg91.com/otp-provider.js")
       .then(() => {
         window.initSendOTP?.({ widgetId: WIDGET_ID, tokenAuth: TOKEN_AUTH, exposeMethods: true, success: () => {}, failure: () => {} });
@@ -230,7 +256,7 @@ export default function Login() {
     }, (e) => { setOtp(""); fail(e?.message ? e : { message: "Incorrect code. Please try again." }); }, reqId.current);
   };
 
-  const finishProfile = async ({ name, storeName, storeEmail, addressLine1, locality, city, state, pincode, spot }) => {
+  const finishProfile = async ({ name, storeName, storeEmail, legalName, panNumber, gstRegistered, gstin, bankAccountName, bankAccountNumber, bankIfsc, businessType, routeTermsAccepted, addressLine1, locality, city, state, pincode, spot }) => {
     const token = localStorage.getItem(TOKEN_KEY);
     const acceptedVersion = localStorage.getItem(LEGAL_ACCEPTANCE_KEY);
     if (!token || acceptedVersion !== LEGAL_ACCEPTANCE_VERSION) {
@@ -263,9 +289,9 @@ export default function Login() {
     setBusy(true);
     try {
       await api.updateProfile({ name });
-      await api.createStore({
+      const created = await api.createStore({
         businessName: storeName,
-        legalName: storeName,
+        legalName,
         vendorType: "KIRANA",
         description: role === "thela" ? "Store-managed mobile vendor listing." : "Neighborhood store on BlipOut.",
         phone: pending.current?.phone || "",
@@ -276,14 +302,35 @@ export default function Login() {
         state,
         pincode,
         billingAddress: addressLine1,
-        ...(spot && { latitude: spot.lat, longitude: spot.lng }),
+        latitude: spot.lat,
+        longitude: spot.lng,
+        sellerKyc: {
+          legalName,
+          panNumber,
+          gstRegistered,
+          gstin: gstRegistered ? gstin : "",
+          bankAccountName,
+          businessType,
+          bankAccountNumber,
+          bankIfsc,
+          razorpayTermsAccepted: routeTermsAccepted,
+          addressLine1,
+          locality,
+          city,
+          state,
+          pincode,
+          latitude: spot.lat,
+          longitude: spot.lng,
+        },
       });
+      const storeId = created?.store?.id || created?.id;
+      if (!storeId) throw new Error("Your seller application could not be identified. Please contact support before resubmitting.");
       const session = await api.session();
       const profile = pickUser(session);
       const token = localStorage.getItem(TOKEN_KEY);
       if (!profile || !token) throw new Error("Your store was created, but the session could not be refreshed. Please sign in again.");
       signIn(token, profile);
-      toast.success(role === "thela" ? "Your thela is on the map" : "Your shop is listed");
+      toast.success("Your seller application is submitted for verification");
       nav("/store", { replace: true });
     } catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);

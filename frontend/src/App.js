@@ -22,7 +22,7 @@ import Community from "@/pages/Community";
 import StoreDashboard from "@/pages/StoreDashboard";
 import AdminConsole from "@/pages/AdminConsole";
 import LegalConsentGate from "@/components/LegalConsentGate";
-import { PrivacyPolicy, TermsAndConditions } from "@/pages/LegalPages";
+import { PrivacyPolicy, TermsAndConditions, RefundCancellationPolicy, GrievancePortal } from "@/pages/LegalPages";
 
 const ScrollTop = () => {
   const { pathname } = useLocation();
@@ -80,6 +80,8 @@ function App() {
       <Routes>
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsAndConditions />} />
+        <Route path="/refunds" element={<RefundCancellationPolicy />} />
+        <Route path="/grievance" element={<GrievancePortal />} />
         <Route path="*" element={<LegalConsentGate><MainApp /></LegalConsentGate>} />
       </Routes>
     </BrowserRouter>

@@ -7,6 +7,7 @@ import { Badge, ErrorState } from "@/components/Primitives";
 import OrderMonitor from "@/components/admin/OrderMonitor";
 import StoreApprovals from "@/components/admin/StoreApprovals";
 import DisputesQueue from "@/components/admin/DisputesQueue";
+import OrderTickets from "@/components/admin/OrderTickets";
 
 const watchTone = (s) => (/ok|healthy|green|up|running/i.test(s) ? "emerald" : /degraded|warn|slow/i.test(s) ? "amber" : "rose");
 
@@ -28,10 +29,11 @@ export default function AdminConsole() {
           value={watchdog ? <Badge tone={watchTone(String(watchdog))} testid="watchdog-badge">{String(watchdog)}</Badge> : null} />
       </div>
       <div className="mt-8 space-y-4">
-        <SubTabs prefix="admin-tab" value={tab} onChange={setTab} tabs={[["orders", "Live Orders"], ["stores", "Store Approvals"], ["disputes", "Disputes & Refunds"]]} />
+        <SubTabs prefix="admin-tab" value={tab} onChange={setTab} tabs={[["orders", "Live Orders"], ["stores", "Store Approvals"], ["disputes", "Disputes & Refunds"], ["tickets", "Order Tickets"]]} />
         {tab === "orders" && <OrderMonitor />}
         {tab === "stores" && <StoreApprovals />}
         {tab === "disputes" && <DisputesQueue />}
+        {tab === "tickets" && <OrderTickets />}
       </div>
     </Shell>
   );

@@ -6,28 +6,40 @@ import { inr } from "@/lib/normalize";
 import { StatusBadge, EmptyState, ErrorState, Btn } from "@/components/Primitives";
 import { KindBadge, SubTabs, ListSkeleton, when } from "@/components/Dash";
 
-const NEW = ["pending", "placed", "new", "confirmed"];
+const NEW = ["pending", "placed", "new"];
 const BUCKETS = {
   new: (s) => NEW.includes(s),
-  preparing: (s) => s === "preparing",
+  preparing: (s) => ["confirmed", "preparing"].includes(s),
   moving: (s) => s === "ready_for_pickup",
-  done: (s) => ["store_handoff", "cancelled"].includes(s),
+  done: (s) => ["store_handoff", "delivered", "cancelled"].includes(s),
 };
 const NEXT = {
-  delivery: { new: ["preparing", "Accept Order"], preparing: ["store_handoff", "Hand off from store"] },
-  pickup: { new: ["preparing", "Accept Order"], preparing: ["ready_for_pickup", "Mark Ready for Pickup"], ready_for_pickup: ["store_handoff", "Mark Handed Off"] },
+  delivery: { new: ["confirmed", "Accept Order"], confirmed: ["preparing", "Start preparing"], preparing: ["ready_for_pickup", "Ready for handoff"], ready_for_pickup: ["store_handoff", "Mark dispatched"] },
+  pickup: { new: ["confirmed", "Accept Order"], confirmed: ["preparing", "Start preparing"], preparing: ["ready_for_pickup", "Mark Ready for Pickup"] },
 };
 
 const OrderCard = ({ o, onChanged }) => {
   const [busy, setBusy] = useState(false);
   const kind = o.fulfillment === "pickup" ? "pickup" : "delivery";
   const next = NEXT[kind][NEW.includes(o.status) ? "new" : o.status];
+  const [deliveryOtp, setDeliveryOtp] = useState("");
 
   const advance = async () => {
     setBusy(true);
     try {
       await api.updateOrderStatus(o.id, next[0]);
       toast.success(`Order #${o.code} updated`);
+      onChanged();
+    } catch (e) { toast.error(errorMessage(e)); }
+    setBusy(false);
+  };
+
+  const verifyOtp = async () => {
+    setBusy(true);
+    try {
+      await api.verifyDeliveryOtp(o.id, deliveryOtp);
+      toast.success("Buyer confirmed the handoff");
+      setDeliveryOtp("");
       onChanged();
     } catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);
@@ -67,6 +79,10 @@ const OrderCard = ({ o, onChanged }) => {
           <Btn data-testid={`advance-${o.id}`} disabled={busy} onClick={advance} className="h-10">{busy ? "Updating…" : next[1]}</Btn>
         </div>
       )}
+      {((kind === "delivery" && o.status === "store_handoff") || (kind === "pickup" && o.status === "ready_for_pickup")) && o.protectionState !== "SETTLED" && <div className="flex gap-2">
+        <input aria-label="Buyer handoff code" value={deliveryOtp} onChange={(e) => setDeliveryOtp(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" autoComplete="one-time-code" placeholder="Buyer’s 4-digit code" className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm" />
+        <Btn data-testid={`verify-delivery-otp-${o.id}`} disabled={busy || deliveryOtp.length !== 4} onClick={verifyOtp} className="h-10">Confirm handoff</Btn>
+      </div>}
     </li>
   );
 };
@@ -79,7 +95,7 @@ export default function OrderQueue({ orders }) {
   return (
     <div className="space-y-4">
       <SubTabs prefix="queue-tab" value={tab} onChange={setTab}
-        tabs={[["new", "New", count("new")], ["preparing", "Preparing", count("preparing")], ["moving", "Ready for pickup", count("moving")], ["done", "Handed off / Cancelled", count("done")]]} />
+        tabs={[["new", "New", count("new")], ["preparing", "Preparing", count("preparing")], ["moving", "Ready / Handoff", count("moving")], ["done", "Delivered / Cancelled", count("done")]]} />
       <div className="rounded-2xl border border-slate-200 bg-white shadow-card">
         {orders.loading ? <ListSkeleton /> : orders.error ? <div className="p-4"><ErrorState testid="queue-error" message={orders.error} onRetry={orders.reload} /></div>
           : !shown.length ? <div className="p-4"><EmptyState testid="queue-empty" title="Nothing here right now" text="New orders appear automatically." /></div>

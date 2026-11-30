@@ -5,6 +5,9 @@ import { useShop } from "@/context/ShopContext";
 import { SpecialsStrip } from "@/components/Specials";
 import { useState } from "react";
 import StoreReviews, { RatingChip } from "@/components/StoreReviews";
+import { api, errorMessage } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { toast } from "sonner";
 
 export const FavButton = ({ id, className = "" }) => {
   const { favs, toggleFav } = useShop();
@@ -66,6 +69,22 @@ export const directionsUrl = (lat, lng) => `https://www.google.com/maps/dir/?api
 export const StoreCard = ({ s, active, onBrowse }) => {
   const hasCoords = s.lat != null && s.lng != null;
   const [reviews, setReviews] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [askingBusy, setAskingBusy] = useState(false);
+  const { isAuthed } = useAuth();
+  const { location } = useShop();
+  const askStore = async () => {
+    if (!isAuthed) { toast.error("Sign in to ask this store a question."); return; }
+    setAskingBusy(true);
+    try {
+      const result = await api.createStoreInquiry(s.id, { question, latitude: location?.lat ?? location?.latitude, longitude: location?.lon ?? location?.lng ?? location?.longitude });
+      setAnswer(result.ai_reply || "Your question was sent to the store.");
+      setQuestion("");
+    } catch (error) { toast.error(errorMessage(error)); }
+    finally { setAskingBusy(false); }
+  };
   return (
     <div data-testid={`store-card-${s.id}`}
       className={`group flex w-72 shrink-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover sm:w-80 ${active ? "border-slate-900" : "border-slate-200"}`}>
@@ -86,6 +105,15 @@ export const StoreCard = ({ s, active, onBrowse }) => {
         <div className="mt-3 flex flex-wrap gap-1.5">
           <VendorBadge type={s.vendorType} testid={`store-vendor-${s.id}`} />
           <FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid={`store-fulfillment-${s.id}`} />
+          {s.isSponsored && <span data-testid={`store-sponsored-${s.id}`} className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/15">Sponsored</span>}
+        </div>
+        <div className="mt-2">
+          <button type="button" onClick={() => setAsking((value) => !value)} className="text-xs font-semibold text-indigo-700 hover:underline">{asking ? "Close store question" : "Ask the store"}</button>
+          {asking && <div className="mt-2 space-y-2">
+            <textarea value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={1000} rows={2} placeholder="Ask about stock, hours, or store details" className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs outline-none focus:border-slate-400" />
+            <button type="button" disabled={askingBusy || question.trim().length < 3} onClick={askStore} className="h-8 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-50">{askingBusy ? "Sending…" : "Send question"}</button>
+            {answer && <p className="rounded-lg bg-indigo-50 p-2 text-xs text-slate-700">{answer}</p>}
+          </div>}
         </div>
         <SpecialsStrip s={s} testid={`store-specials-${s.id}`} />
         <div className="mt-auto grid pt-4 grid-cols-2 gap-2">

@@ -125,6 +125,16 @@ export const api = {
     razorpay_signature: body.razorpay_signature,
     storeId: body.storeId,
   })),
+  createStore: (body) => data(http.post("/api/v1/stores", body)),
+  submitStoreKyc: (id, body) => data(http.post(`/api/v1/stores/${id}/kyc`, body)),
+  createStoreInquiry: (id, body) => data(http.post(`/api/v1/stores/${id}/inquiries`, body)),
+  storeInquiries: (id) => data(http.get(`/api/v1/stores/${id}/inquiries`)),
+  replyStoreInquiry: (id, inquiryId, reply) => data(http.post(`/api/v1/stores/${id}/inquiries/${inquiryId}/reply`, { reply })),
+  createProDiscoverySubscription: async (id) => {
+    const order = await data(http.post(`/api/v1/stores/${id}/subscription`, {}));
+    return { ...order, id: order.orderId, key: order.keyId };
+  },
+  verifyProDiscoverySubscription: (id, body) => data(http.post(`/api/v1/stores/${id}/subscription`, body)),
   createOrder: async (body) => {
     if (!body.groups) return data(http.post("/api/v1/orders", body));
     const result = await data(http.post("/api/v1/orders/checkout", body, withIdempotency(checkoutKeyFor(body.groups))));
@@ -147,14 +157,17 @@ export const api = {
   updateStore: (id, body) => data(http.patch(`/api/v1/stores/${id}`, storeInput(body))),
   storeOrders: (storeId) => data(http.get("/api/v1/orders", { params: { storeId } })),
   updateOrderStatus: (id, status) => data(http.patch(`/api/v1/orders/${id}/status`, { status })),
+  verifyDeliveryOtp: (id, otp) => data(http.post(`/api/v1/orders/${id}/verify-delivery-otp`, { otp })),
   uploadProof: (id, file) => data(http.post(`/api/v1/orders/${id}/proofs`, fileBody(file, "file"))),
   createProduct: (body) => data(http.post("/api/v1/products", productInput(body))),
   updateProduct: (id, body) => data(http.patch(`/api/v1/products/${id}`, productInput(body))),
   settlements: (storeId) => data(http.get(`/api/v1/stores/${storeId}/payout-setup`)),
   storeDisputes: (storeId) => data(http.get("/api/v1/disputes", { params: { storeId } })),
   adminOverview: () => data(http.get("/api/admin/overview")),
+  adminTickets: () => data(http.get("/api/admin/tickets")),
   adminStores: () => data(http.get("/api/admin/stores")),
-  adminUpdateStore: (id, body) => data(http.patch(`/api/admin/stores/${id}/onboarding`, { onboardingStatus: body.status })),
+  adminStoreKyc: (id) => data(http.get(`/api/admin/stores/${id}/kyc`)),
+  adminUpdateStore: (id, body) => data(http.patch(`/api/admin/stores/${id}/kyc`, body)),
   adminDisputes: () => data(http.get("/api/v1/disputes")),
   resolveDispute: (id, body) => data(http.post(`/api/v1/disputes/${id}/resolve`, {
     status: body.resolution === "rejected" ? "rejected" : "resolved_for_user",
@@ -175,6 +188,11 @@ export const api = {
   likePost: (id) => data(http.post(`/api/v1/public/community/posts/${id}/like`)),
   notifications: () => data(http.get("/api/v1/notifications")),
   readNotifications: () => data(http.patch("/api/v1/notifications/read-all")),
+  markNotificationRead: (id) => data(http.patch(`/api/v1/notifications/${id}/read`)),
+  createOrderTicket: (id, body) => data(http.post(`/api/v1/orders/${id}/tickets`, body)),
+  resolveAdminTicket: (id, body) => data(http.post(`/api/admin/tickets/${id}/resolve`, body)),
+  lookupTicket: (ticketNumber) => data(http.get(`/api/v1/public/tickets/${encodeURIComponent(ticketNumber)}`)),
+  grievanceOfficer: () => data(http.get("/api/v1/public/grievance-officer")),
   storeReviews: (id) => data(http.get("/api/v1/engagement/reviews", { params: { storeId: id } })),
   addReview: (id, body) => data(http.post("/api/v1/engagement/reviews", { storeId: id, ...body })),
   cancelOrder: (id) => data(http.patch(`/api/v1/orders/${id}/status`, { status: "cancelled", note: "Customer requested cancellation." })),

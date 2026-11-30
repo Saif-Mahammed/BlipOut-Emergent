@@ -61,7 +61,7 @@ export function ShopProvider({ children }) {
       const next = { ...c };
       if (qty <= 0) delete next[product.id];
       else next[product.id] = {
-        product: { ...product, storeName: product.storeName || store?.name || null, storeDelivery: store?.deliveryEnabled ?? product.storeDelivery ?? false },
+        product: { ...product, storeName: product.storeName || store?.name || null, storeDelivery: store?.deliveryEnabled ?? product.storeDelivery ?? false, legalDisclosure: store?.legalDisclosure || product.legalDisclosure || null },
         qty,
       };
       return next;
@@ -72,7 +72,7 @@ export function ShopProvider({ children }) {
     const g = {};
     lines.forEach((l) => {
       const k = l.product.storeId || "store";
-      (g[k] ||= { storeId: k, storeName: l.product.storeName || "Store", deliveryEnabled: false, lines: [], subtotal: 0 });
+      (g[k] ||= { storeId: k, storeName: l.product.storeName || "Store", legalDisclosure: l.product.legalDisclosure || null, deliveryEnabled: false, lines: [], subtotal: 0 });
       g[k].lines.push(l);
       g[k].subtotal += l.qty * l.product.price;
       if (l.product.storeDelivery === true) g[k].deliveryEnabled = true;
