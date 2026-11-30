@@ -24,7 +24,7 @@ const Row = ({ p, onPatch }) => {
         <p className="truncate text-sm font-medium text-slate-900">{p.name}</p>
         <p className="truncate text-xs text-slate-500">{[p.unit, p.category].filter(Boolean).join(" · ") || "—"}</p>
       </div>
-      <Switch data-testid={`stock-toggle-${p.id}`} checked={p.inStock} onCheckedChange={(v) => onPatch(p, { in_stock: v })} className="data-[state=checked]:bg-slate-900 sm:order-last" />
+      <Switch data-testid={`stock-toggle-${p.id}`} aria-label={`${p.inStock ? "Mark" : "Put"} ${p.name} ${p.inStock ? "out of stock" : "in stock"}`} checked={p.inStock} onCheckedChange={(v) => onPatch(p, { stockQty: v ? Math.max(1, p.stockQty) : 0 })} className="data-[state=checked]:bg-slate-900 sm:order-last" />
       <div className="col-span-3 grid grid-cols-2 gap-2 sm:col-span-2 sm:contents">
         <input data-testid={`price-input-${p.id}`} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} onKeyDown={(e) => e.key === "Enter" && dirty && save()} placeholder="Price ₹" className={inputCls} />
         <input data-testid={`mrp-input-${p.id}`} inputMode="decimal" value={mrp} onChange={(e) => setMrp(e.target.value)} onKeyDown={(e) => e.key === "Enter" && dirty && save()} placeholder="MRP ₹" className={inputCls} />
@@ -79,8 +79,19 @@ export default function CatalogManager({ storeId }) {
 
   const patch = async (p, body) => {
     const prev = products.data;
-    products.setData((list) => list.map((x) => (x.id === p.id ? { ...x, ...(body.in_stock !== undefined && { inStock: body.in_stock }), ...(body.price !== undefined && { price: body.price, mrp: body.mrp }) } : x)));
-    try { await api.updateProduct(p.id, body); toast.success("Saved"); }
+    products.setData((list) => list.map((x) => (x.id === p.id ? {
+      ...x,
+      ...(body.stockQty !== undefined && { stockQty: body.stockQty, inStock: body.stockQty > 0 }),
+      ...(body.in_stock !== undefined && { inStock: body.in_stock }),
+      ...(body.price !== undefined && { price: body.price, mrp: body.mrp }),
+    } : x)));
+    try {
+      const saved = await api.updateProduct(p.id, body);
+      if (saved && typeof saved === "object") {
+        products.setData((list) => list.map((x) => (x.id === p.id ? toProduct({ ...x, ...saved }) : x)));
+      }
+      toast.success(body.stockQty !== undefined ? (body.stockQty > 0 ? "Marked in stock" : "Marked out of stock") : "Saved");
+    }
     catch (e) { products.setData(prev); toast.error(errorMessage(e)); }
   };
 

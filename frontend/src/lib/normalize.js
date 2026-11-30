@@ -36,11 +36,14 @@ export const toProduct = (p = {}) => ({
   mrp: num(p.mrp ?? p.compare_price ?? p.comparePrice ?? p.compare_at_price),
   image: p.image ?? p.image_url ?? p.images?.[0] ?? null,
   unit: p.unit ?? p.size ?? p.quantity_label ?? null,
+  stockQty: num(p.stock_qty ?? p.stockQty ?? p.stock) ?? 0,
   category: p.category?.name ?? p.category ?? null,
   storeId: String(p.store_id ?? p.storeId ?? p.store?.id ?? p.store?._id ?? ""),
   storeName: p.store_name ?? p.store?.name ?? null,
   storeDelivery: p.store?.self_delivery_enabled ?? p.self_delivery_enabled ?? p.store?.delivery_enabled ?? p.delivery_enabled ?? null,
-  inStock: (p.in_stock ?? p.available ?? ((p.stock_qty ?? p.stockQty ?? p.stock) === undefined ? true : Number(p.stock_qty ?? p.stockQty ?? p.stock) > 0)) !== false,
+  inStock: (p.stock_qty ?? p.stockQty ?? p.stock) !== undefined
+    ? Number(p.stock_qty ?? p.stockQty ?? p.stock) > 0
+    : (p.in_stock ?? p.available ?? true) === true,
 });
 
 export const toOrder = (o = {}) => {
