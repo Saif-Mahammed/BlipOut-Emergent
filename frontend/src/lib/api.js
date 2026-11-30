@@ -217,11 +217,39 @@ export const api = {
     disputeType: body.reason || "Order issue",
     description: body.description || "",
   })),
-  aiChat: (body) => data(http.post("/api/v1/ai/chat", {
-    message: body.message,
-    language: body.language || "en",
-    context: { page: body.context?.page || "" },
-  }, { timeout: 45000 })),
+  aiChat: async (body) => {
+    const authError = (status, message) => {
+      const error = new Error(message);
+      error.response = { status, data: { message } };
+      return error;
+    };
+
+    if (!localStorage.getItem(TOKEN_KEY)) {
+      throw authError(401, "Sign in to use Blip AI. If you are already signed in, refresh your session and try again.");
+    }
+
+    try {
+      return await data(http.post("/api/v1/ai/chat", {
+        message: body.message,
+        session_id: body.session_id,
+        language: body.language || "en",
+        context: { page: body.context?.page || "" },
+      }, { timeout: 45000 }));
+    } catch (error) {
+      if (error.response?.status === 401) {
+        error.response.data = {
+          ...error.response.data,
+          message: "Your BlipOut session expired. Sign in again to continue with Blip AI.",
+        };
+      } else if (error.response?.status === 403) {
+        error.response.data = {
+          ...error.response.data,
+          message: "Blip AI is available for customer and store-owner accounts.",
+        };
+      }
+      throw error;
+    }
+  },
   aiScanProduct: async (file, storeId) => {
     if (!storeId || !isUuid(storeId)) throw new Error("Select your store before scanning a product.");
     const imageBase64 = await new Promise((resolve, reject) => {
