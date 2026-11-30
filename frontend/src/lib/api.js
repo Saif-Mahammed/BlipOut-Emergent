@@ -35,17 +35,24 @@ const fileBody = (file, field = "image") => {
 };
 const list = (value, key) => Array.isArray(value) ? value : Array.isArray(value?.[key]) ? value[key] : Array.isArray(value?.data) ? value.data : [];
 const isUuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || ""));
-const productInput = (body = {}) => ({
-  ...body,
-  storeId: body.storeId || body.store_id,
-  stockQty: Number(body.stockQty ?? body.stock_qty ?? body.stock ?? 0),
-  imageUrl: String(body.imageUrl || body.image_url || "").trim() || undefined,
-  comparePrice: (body.comparePrice ?? body.mrp) == null || (body.comparePrice ?? body.mrp) === ""
-    ? undefined
-    : Number(body.comparePrice ?? body.mrp),
-  unit: String(body.unit || "").trim() || "unit",
-  isActive: body.isActive ?? body.is_active,
-});
+const productInput = (body = {}) => {
+  const rawStock = body.stockQty ?? body.stock_qty ?? body.stock;
+  const stockQty = rawStock !== undefined
+    ? Number(rawStock)
+    : body.in_stock !== undefined
+      ? (body.in_stock ? 1 : 0)
+      : undefined;
+  const rawComparePrice = body.comparePrice ?? body.mrp;
+  return {
+    ...body,
+    storeId: body.storeId || body.store_id,
+    ...(stockQty !== undefined && { stockQty }),
+    imageUrl: String(body.imageUrl || body.image_url || "").trim() || undefined,
+    comparePrice: rawComparePrice == null || rawComparePrice === "" ? undefined : Number(rawComparePrice),
+    unit: String(body.unit || "").trim() || "unit",
+    isActive: body.isActive ?? body.is_active,
+  };
+};
 const storeInput = (body = {}) => {
   const { is_open: isOpen, delivery_enabled: deliveryEnabled, pickup_enabled: pickupEnabled, lat, lng, location_updated_at: locationUpdatedAt, specials_updated_at: specialsUpdatedAt, ...rest } = body;
   return {
@@ -90,7 +97,13 @@ export const api = {
   acceptTnc: (body, token) => data(http.post("/api/v1/auth/tnc/accept", body, token
     ? { headers: { Authorization: `Bearer ${token}` } }
     : undefined)),
-  updateProfile: (body) => data(http.patch("/api/v1/profile/me", body)),
+  updateProfile: (body = {}) => {
+    const { name, ...profile } = body;
+    return data(http.patch("/api/v1/profile/me", {
+      ...profile,
+      ...(name !== undefined ? { fullName: name } : {}),
+    }));
+  },
   deleteAccount: (body = {}) => data(http.post("/api/v1/support/account-deletion", body)),
   session: async () => {
     const result = await data(http.get("/api/v1/profile/bootstrap"));

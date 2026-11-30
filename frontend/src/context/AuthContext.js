@@ -3,13 +3,14 @@ import { api, errorMessage, TOKEN_KEY } from "@/lib/api";
 import { pickUser } from "@/lib/normalize";
 
 export const ROLE_HOME = { customer: "/shop", store_owner: "/store", admin: "/admin" };
-export const navLinksFor = (role) => [
-  ["/shop", "Shop"],
-  ["/community", "Community"],
-  ["/orders", "Orders"],
-  ...(role === "store_owner" || role === "admin" ? [["/store", "Store Console"]] : []),
-  ...(role === "admin" ? [["/admin", "Admin"]] : []),
-];
+export const navLinksFor = (role) => role === "store_owner"
+  ? [["/store", "Store Console"]]
+  : [
+    ["/shop", "Shop"],
+    ["/community", "Community"],
+    ["/orders", "Orders"],
+    ...(role === "admin" ? [["/store", "Store Console"], ["/admin", "Admin"]] : []),
+  ];
 const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);
 
@@ -44,9 +45,11 @@ export function AuthProvider({ children }) {
     setToken(t);
   };
 
+  const updateUser = (nextUser) => setUser((current) => current ? { ...current, ...nextUser } : nextUser);
+
   const role = user?.role || (token ? null : "customer");
   return (
-    <Ctx.Provider value={{ token, user, loading, role, signIn, signOut, isAuthed: !!token, sessionError, retrySession: () => setTick((t) => t + 1) }}>
+    <Ctx.Provider value={{ token, user, loading, role, signIn, signOut, updateUser, isAuthed: !!token, sessionError, retrySession: () => setTick((t) => t + 1) }}>
       {children}
     </Ctx.Provider>
   );

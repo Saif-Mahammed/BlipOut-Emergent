@@ -14,7 +14,7 @@ export const useShop = () => useContext(Ctx);
 const read = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } };
 
 export function ShopProvider({ children }) {
-  const { isAuthed } = useAuth();
+  const { isAuthed, role } = useAuth();
   const [location, setLocationState] = useState(() => read(LOC_KEY, null));
   const [cart, setCart] = useState(() => read(CART_KEY, {}));
   const [search, setSearch] = useState("");
@@ -28,12 +28,12 @@ export function ShopProvider({ children }) {
   const [favs, setFavs] = useState(() => read(FAV_KEY, []));
   useEffect(() => { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); }, [favs]);
   useEffect(() => {
-    if (!isAuthed) return;
+    if (!isAuthed || !role || role === "store_owner") return;
     api.favorites().then((d) => {
       const ids = asList(d, "favorites", "stores").map((x) => String(typeof x === "object" ? x.store_id ?? x.id ?? x._id : x));
       setFavs((f) => [...new Set([...ids, ...f])]);
     }).catch((error) => toast.error(errorMessage(error)));
-  }, [isAuthed]);
+  }, [isAuthed, role]);
   const [localNotes, setLocalNotes] = useState(() => read(NOTE_KEY, []).filter((n) => Date.now() - new Date(n.createdAt) < 864e5));
   useEffect(() => { localStorage.setItem(NOTE_KEY, JSON.stringify(localNotes.slice(0, 30))); }, [localNotes]);
   const pushNote = useCallback((n) => setLocalNotes((l) => (l.some((x) => x.id === n.id) ? l : [{ read: false, createdAt: new Date().toISOString(), ...n }, ...l])), []);
@@ -51,9 +51,9 @@ export function ShopProvider({ children }) {
   const setLocation = (l) => { localStorage.setItem(LOC_KEY, JSON.stringify(l)); setLocationState(l); };
 
   const refreshWallet = useCallback(() => {
-    if (!isAuthed) { setWallet(null); return Promise.resolve(); }
+    if (!isAuthed || !role || role === "store_owner") { setWallet(null); return Promise.resolve(); }
     return api.wallet().then((d) => setWallet(pickBalance(d))).catch((error) => { setWallet(null); toast.error(errorMessage(error)); });
-  }, [isAuthed]);
+  }, [isAuthed, role]);
   useEffect(() => { refreshWallet(); }, [refreshWallet]);
 
   const setQty = (product, qty, store) =>

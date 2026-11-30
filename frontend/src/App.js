@@ -43,39 +43,63 @@ const RoleRoute = ({ allow, children }) => {
   return allow.includes(role) ? children : <Navigate to="/" replace />;
 };
 
+const CustomerRoute = ({ children }) => {
+  const { role, loading, isAuthed, sessionError, retrySession } = useAuth();
+  if (isAuthed && loading) return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500">Loading…</div>;
+  if (isAuthed && sessionError) return <div className="mx-auto max-w-2xl px-4 py-12"><ErrorState message={sessionError} onRetry={retrySession} testid="session-restore-error" /></div>;
+  return role === "store_owner" ? <Navigate to="/store" replace /> : children;
+};
+
+const HomeRoute = () => {
+  const { role, loading, isAuthed, sessionError, retrySession } = useAuth();
+  if (isAuthed && loading) return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500">Loading…</div>;
+  if (isAuthed && sessionError) return <div className="mx-auto max-w-2xl px-4 py-12"><ErrorState message={sessionError} onRetry={retrySession} testid="session-restore-error" /></div>;
+  return role === "store_owner" ? <Navigate to="/store" replace /> : <Landing />;
+};
+
+function MainAppContent() {
+  const { role, isAuthed } = useAuth();
+  const showCustomerUi = !isAuthed || role === "customer" || role === "admin";
+  return (
+    <>
+      <ScrollTop />
+      <div className="min-h-screen bg-[#FAF7F2] text-slate-600">
+        <Chrome><TopBar /></Chrome>
+        <main>
+          <Routes>
+            <Route path="/" element={<HomeRoute />} />
+            <Route path="/shop" element={<CustomerRoute><Home /></CustomerRoute>} />
+            <Route path="/orders" element={<CustomerRoute><Orders /></CustomerRoute>} />
+            <Route path="/community" element={<CustomerRoute><Community /></CustomerRoute>} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/account" element={<CustomerRoute><Account /></CustomerRoute>} />
+            <Route path="/store" element={<RoleRoute allow={["store_owner", "admin"]}><StoreDashboard /></RoleRoute>} />
+            <Route path="/admin" element={<RoleRoute allow={["admin"]}><AdminConsole /></RoleRoute>} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+        {showCustomerUi && <Chrome><BottomTabs /></Chrome>}
+        {showCustomerUi && <CartBar />}
+        {showCustomerUi && <Onboarding />}
+        <BlipChat />
+        {showCustomerUi && <CartDrawer />}
+        {showCustomerUi && <TopupModal />}
+        {showCustomerUi && <LocationPicker />}
+        <div id="gt-el" className="hidden" />
+        <Toaster position="top-center" theme="light" toastOptions={{ className: "rounded-xl border-slate-200" }} />
+      </div>
+    </>
+  );
+}
+
 function MainApp() {
   useTranslateWidget();
   return (
-      <AuthProvider>
-        <ShopProvider>
-          <ScrollTop />
-          <div className="min-h-screen bg-[#FAF7F2] text-slate-600">
-            <Chrome><TopBar /></Chrome>
-            <main>
-              <Routes>
-                <Route path="/" element={<Landing />} />
-                <Route path="/shop" element={<Home />} />
-                <Route path="/orders" element={<Orders />} />
-                <Route path="/community" element={<Community />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/account" element={<Account />} />
-                <Route path="/store" element={<RoleRoute allow={["store_owner", "admin"]}><StoreDashboard /></RoleRoute>} />
-                <Route path="/admin" element={<RoleRoute allow={["admin"]}><AdminConsole /></RoleRoute>} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </main>
-            <Chrome><BottomTabs /></Chrome>
-            <CartBar />
-            <Onboarding />
-            <BlipChat />
-            <CartDrawer />
-            <TopupModal />
-            <LocationPicker />
-            <div id="gt-el" className="hidden" />
-            <Toaster position="top-center" theme="light" toastOptions={{ className: "rounded-xl border-slate-200" }} />
-          </div>
-        </ShopProvider>
-      </AuthProvider>
+    <AuthProvider>
+      <ShopProvider>
+        <MainAppContent />
+      </ShopProvider>
+    </AuthProvider>
   );
 }
 
