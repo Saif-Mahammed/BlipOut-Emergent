@@ -208,6 +208,7 @@ export const api = {
   uploadProductImage: (id, file) => data(http.post(`/api/v1/products/${id}/image`, fileBody(file))),
   createProduct: (body) => data(http.post("/api/v1/products", productInput(body))),
   updateProduct: (id, body) => data(http.patch(`/api/v1/products/${id}`, productInput(body))),
+  deleteProduct: (id) => data(http.delete(`/api/v1/products/${id}`)),
   settlements: (storeId) => data(http.get(`/api/v1/stores/${storeId}/payout-setup`)),
   storeDisputes: (storeId) => data(http.get("/api/v1/disputes", { params: { storeId } })),
   adminOverview: () => data(http.get("/api/admin/overview")),
@@ -242,7 +243,10 @@ export const api = {
   grievanceOfficer: () => data(http.get("/api/v1/public/grievance-officer")),
   storeReviews: (id) => data(http.get("/api/v1/engagement/reviews", { params: { storeId: id } })),
   addReview: (id, body) => data(http.post("/api/v1/engagement/reviews", { storeId: id, ...body })),
-  cancelOrder: (id) => data(http.patch(`/api/v1/orders/${id}/status`, { status: "cancelled", note: "Customer requested cancellation." })),
+  cancelOrder: (id, body = {}) => data(http.patch(`/api/v1/orders/${id}/status`, {
+    status: "cancelled",
+    note: body.reason || body.note || "Customer requested cancellation.",
+  })),
   aiRefund: (body) => data(http.post("/api/v1/disputes", {
     orderId: body.orderId || body.order_id,
     disputeType: body.reason || "Order issue",

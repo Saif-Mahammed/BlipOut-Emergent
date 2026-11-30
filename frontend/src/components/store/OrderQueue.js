@@ -27,11 +27,24 @@ const OrderCard = ({ o, onChanged }) => {
   const advance = async () => {
     setBusy(true);
     try {
-      await api.updateOrderStatus(o.id, next[0]);
-      toast.success(`Order #${o.code} updated`);
-      onChanged();
+      if (NEW.includes(o.status)) {
+        await api.updateOrderStatus(o.id, "confirmed");
+        try {
+          await api.updateOrderStatus(o.id, "preparing");
+          toast.success(`Order #${o.code} accepted — preparation started`);
+        } catch (error) {
+          onChanged("preparing");
+          toast.error(`Order #${o.code} was accepted, but could not move to Preparing. ${errorMessage(error)}`);
+          return;
+        }
+        onChanged("preparing");
+      } else {
+        await api.updateOrderStatus(o.id, next[0]);
+        toast.success(`Order #${o.code} updated`);
+        onChanged();
+      }
     } catch (e) { toast.error(errorMessage(e)); }
-    setBusy(false);
+    finally { setBusy(false); }
   };
 
   const verifyOtp = async () => {
@@ -91,6 +104,10 @@ export default function OrderQueue({ orders }) {
   const list = [...(orders.data || [])].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   const count = (k) => list.filter((o) => BUCKETS[k](o.status)).length;
   const shown = list.filter((o) => BUCKETS[tab](o.status));
+  const onOrderChanged = (nextTab) => {
+    if (nextTab) setTab(nextTab);
+    orders.reload();
+  };
   return (
     <div className="space-y-4">
       <SubTabs prefix="queue-tab" value={tab} onChange={setTab}
@@ -98,7 +115,7 @@ export default function OrderQueue({ orders }) {
       <div className="rounded-2xl border border-slate-200 bg-white shadow-card">
         {orders.loading ? <ListSkeleton /> : orders.error ? <div className="p-4"><ErrorState testid="queue-error" message={orders.error} onRetry={orders.reload} /></div>
           : !shown.length ? <div className="p-4"><EmptyState testid="queue-empty" title="Nothing here right now" text="New orders appear automatically." /></div>
-          : <ul className="divide-y divide-slate-100">{shown.map((o) => <OrderCard key={o.id} o={o} onChanged={orders.reload} />)}</ul>}
+          : <ul className="divide-y divide-slate-100">{shown.map((o) => <OrderCard key={o.id} o={o} onChanged={onOrderChanged} />)}</ul>}
       </div>
     </div>
   );

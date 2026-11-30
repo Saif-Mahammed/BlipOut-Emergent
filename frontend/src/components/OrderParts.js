@@ -92,11 +92,15 @@ const REFUND_TONE = { approved: "bg-emerald-50 text-emerald-800", processed: "bg
 
 export const AiOrderStatus = ({ order, onChanged }) => {
   const [busy, setBusy] = useState(false);
-  const cancellable = ["pending", "placed", "new", "confirmed"].includes(order.status);
+  const cancellable = ["pending", "placed", "new"].includes(order.status);
   const cancel = async () => {
     if (!window.confirm("Cancel this order? Any refund will depend on the order's eligibility and will be shown after cancellation.")) return;
     setBusy(true);
-    try { const d = await api.cancelOrder(order.id, { reason: "Cancelled by customer", by: "customer" }); toast.success(d?.refund?.amount ? `Cancelled · ₹${d.refund.amount} refund started` : "Order cancelled"); onChanged?.(); }
+    try {
+      const d = await api.cancelOrder(order.id, { reason: "Cancelled by customer", by: "customer" });
+      toast.success(d?.payment_status === "refunded" ? "Order cancelled · refund initiated" : "Order cancelled");
+      onChanged?.();
+    }
     catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);
   };
@@ -114,6 +118,7 @@ export const AiOrderStatus = ({ order, onChanged }) => {
           <Btn data-testid="cancel-order-btn" variant="secondary" disabled={busy} onClick={cancel} className="h-9"><XCircle className="h-4 w-4" />{busy ? "Cancelling…" : "Cancel order"}</Btn>
         </div>
       )}
+      {["confirmed", "preparing", "ready_for_pickup", "store_handoff", "out_for_delivery"].includes(order.status) && <p data-testid="cancel-window-note" className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">This order is already in progress. Contact the store or report an issue if it needs to be cancelled.</p>}
     </>
   );
 };
