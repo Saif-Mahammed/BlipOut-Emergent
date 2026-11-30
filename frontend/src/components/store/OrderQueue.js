@@ -10,11 +10,11 @@ const NEW = ["pending", "placed", "new"];
 const BUCKETS = {
   new: (s) => NEW.includes(s),
   preparing: (s) => ["confirmed", "preparing"].includes(s),
-  moving: (s) => s === "ready_for_pickup",
-  done: (s) => ["store_handoff", "delivered", "cancelled"].includes(s),
+  moving: (s) => ["ready_for_pickup", "store_handoff"].includes(s),
+  done: (s) => ["delivered", "cancelled"].includes(s),
 };
 const NEXT = {
-  delivery: { new: ["confirmed", "Accept Order"], confirmed: ["preparing", "Start preparing"], preparing: ["ready_for_pickup", "Ready for handoff"], ready_for_pickup: ["store_handoff", "Mark dispatched"] },
+  delivery: { new: ["confirmed", "Accept Order"], confirmed: ["preparing", "Start preparing"], preparing: ["ready_for_pickup", "Ready for handoff"], ready_for_pickup: ["store_handoff", "Start store delivery"] },
   pickup: { new: ["confirmed", "Accept Order"], confirmed: ["preparing", "Start preparing"], preparing: ["ready_for_pickup", "Mark Ready for Pickup"] },
 };
 

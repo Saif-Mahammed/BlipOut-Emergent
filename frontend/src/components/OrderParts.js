@@ -12,7 +12,7 @@ const SUBTEXT = {
   confirmed: "The store has your order",
   preparing: "The store is packing your items",
   ready_for_pickup: "Ready at the store for pickup",
-  store_handoff: "The store has marked this order as handed off",
+  store_handoff: "The store has started its own delivery",
 };
 
 export const Tracker = ({ order }) => {

@@ -15,7 +15,7 @@ import CoverUpload from "@/components/store/CoverUpload";
 import SpecialsEditor from "@/components/store/SpecialsEditor";
 import { openRazorpay } from "@/lib/razorpay";
 
-const FINAL = ["store_handoff", "cancelled"];
+const FINAL = ["delivered", "cancelled"];
 
 export default function StoreDashboard() {
   const { user, loading: authLoading, sessionError, retrySession } = useAuth();
