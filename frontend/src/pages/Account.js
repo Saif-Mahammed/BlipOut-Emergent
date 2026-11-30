@@ -23,9 +23,11 @@ export default function Account() {
     setDeleting(true);
     setDeletionError("");
     try {
-      await api.deleteAccount();
+      const deletion = await api.deleteAccount();
       signOut();
-      toast.success("Your account was disabled and personal profile details were anonymized.");
+      toast.success(deletion?.followUpRequired
+        ? `Your account was disabled. Customer care will follow up about your remaining balance (ticket ${deletion.ticketNumber}).`
+        : "Your account was disabled and personal profile details were anonymized.");
       nav("/", { replace: true });
     } catch (error) {
       setDeletionError(errorMessage(error));
