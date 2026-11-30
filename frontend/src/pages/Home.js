@@ -41,7 +41,7 @@ const QUICK = [
   ["all", "All", LayoutGrid, () => true],
   ["favs", "Favourites", Heart, (s, favs) => favs.includes(s.id)],
   ["shops", "Shops", StoreIcon, (s) => s.vendorType !== "thela"],
-  ["thelas", "Thelas", Radio, (s) => s.vendorType === "thela"],
+  ["thelas", "Street carts", Radio, (s) => s.vendorType === "thela"],
   ["open", "Open Now", Clock, (s) => s.isOpen],
   ["delivery", "Store-arranged", Bike, (s) => s.deliveryEnabled],
   ["pickup", "Pickup", ShoppingBag, (s) => s.pickupEnabled !== false],
@@ -139,7 +139,7 @@ export default function Home() {
                 <Btn data-testid="stores-retry-btn" onClick={stores.reload} className="mt-5 h-10"><RefreshCw className="h-4 w-4" />Retry</Btn>
               </div>
             ) : !shownStores.length ? (
-              <EmptyState testid="stores-filter-empty" title={quick === "favs" ? "No favourites yet" : "No stores match these filters"} text={quick === "favs" ? "Tap the heart on any shop or thela to save it here." : undefined} action={<button data-testid="clear-filters-btn" onClick={() => { setQuick("all"); setCategory("all"); }} className="mt-4 text-sm font-semibold text-slate-900 underline-offset-4 hover:underline">Clear filters</button>} />
+              <EmptyState testid="stores-filter-empty" title={quick === "favs" ? "No favourites yet" : "No stores match these filters"} text={quick === "favs" ? "Tap the heart on any shop or street cart to save it here." : undefined} action={<button data-testid="clear-filters-btn" onClick={() => { setQuick("all"); setCategory("all"); }} className="mt-4 text-sm font-semibold text-slate-900 underline-offset-4 hover:underline">Clear filters</button>} />
             ) : view === "map" ? (
               <StoreMap center={center} stores={shownStores} onBrowse={(id) => { setStoreId(id); setView("list"); }} />
             ) : (

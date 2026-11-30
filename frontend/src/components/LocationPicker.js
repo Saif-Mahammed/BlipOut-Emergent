@@ -27,11 +27,12 @@ export default function LocationPicker() {
   const { location, setLocation, locationOpen, setLocationOpen } = useShop();
   const [draft, setDraft] = useState(location);
   const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const inputRef = useRef(null);
 
-  useEffect(() => { if (locationOpen) { setDraft(location); setQuery(""); setResults([]); } }, [locationOpen, location]);
+  useEffect(() => { if (locationOpen) { setDraft(location); setQuery(""); setResults([]); setLocationError(""); } }, [locationOpen, location]);
 
   useEffect(() => {
     if (!locationOpen || !MAPS_KEY) return;
@@ -59,19 +60,29 @@ export default function LocationPicker() {
   const useCurrent = () => {
     if (!navigator.geolocation) return toast.error("Location isn't available on this device");
     setLocating(true);
+    setLocationError("");
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
-        let label = "Current location";
+        let label = `Current location (${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)})`;
         try {
           const g = await loadMaps();
           const { results: r } = await new g.maps.Geocoder().geocode({ location: { lat: coords.latitude, lng: coords.longitude } });
           label = r?.[0]?.formatted_address || label;
         } catch { /* label stays generic without Maps */ }
         setDraft({ label, lat: coords.latitude, lng: coords.longitude });
+        setLocationError("");
         setLocating(false);
       },
-      () => { setLocating(false); toast.error("Please allow location access"); },
-      { enableHighAccuracy: true, timeout: 10000 }
+      (error) => {
+        setLocating(false);
+        const messages = {
+          1: "Location access is blocked. Allow it in your browser or app settings, then try again.",
+          2: "Your device could not determine its location. Turn on Location or search for your area.",
+          3: "Location lookup timed out. Try again or search for your neighborhood.",
+        };
+        setLocationError(messages[error?.code] || "We couldn't get your location. Search for your neighborhood instead.");
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }
     );
   };
 
@@ -90,6 +101,7 @@ export default function LocationPicker() {
             <span className="block text-xs text-slate-500">Most accurate for nearby shops</span>
           </span>
         </button>
+        {locationError && <p data-testid="location-error" role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-700">{locationError}</p>}
         <label className="flex h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 focus-within:border-slate-400 focus-within:bg-white transition-colors">
           <Search className="h-4 w-4 text-slate-400" />
           <input ref={inputRef} data-testid="location-search-input" value={query} onChange={(e) => setQuery(e.target.value)}

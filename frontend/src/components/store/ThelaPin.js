@@ -31,7 +31,7 @@ export default function ThelaPin({ storeId, store, onPinned }) {
       <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full border border-white/10" />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">Thela · Live Spot</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">Street Cart · Live Location</p>
           <p className="mt-1.5 flex items-center gap-1.5 text-sm text-slate-300">
             <MapPin className="h-4 w-4" />
             {has ? <>Current spot pinned{store.locationUpdatedAt ? ` ${when(store.locationUpdatedAt)}` : ""} · <a href={directionsUrl(store.lat, store.lng)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white">view on map</a></> : "Not pinned yet — buyers can't find you"}

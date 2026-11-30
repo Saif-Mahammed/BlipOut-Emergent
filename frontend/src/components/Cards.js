@@ -29,7 +29,7 @@ export const FulfillmentBadge = ({ deliveryEnabled, testid }) => (
 
 export const VendorBadge = ({ type, testid }) =>
   type === "thela" ? (
-    <span data-testid={testid} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-indigo-300"><LiveDot color="bg-indigo-400" />Thela · Live Spot</span>
+    <span data-testid={testid} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-indigo-300"><LiveDot color="bg-indigo-400" />Street Cart · Live Location</span>
   ) : (
     <span data-testid={testid} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200"><StoreIcon className="h-3 w-3" />Shop</span>
   );

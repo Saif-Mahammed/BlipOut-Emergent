@@ -18,7 +18,7 @@ const Nav = () => {
         </Link>
         <nav className="ml-8 hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
           <a href="#how" className="hover:text-slate-900">How it works</a>
-          <a href="#sellers" className="hover:text-slate-900">For shops & thelas</a>
+          <a href="#sellers" className="hover:text-slate-900">For shops & street carts</a>
           <Link to="/shop" className="hover:text-slate-900">Explore stores</Link>
         </nav>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -61,7 +61,7 @@ const HeroVisual = () => (
       <span className="relative grid h-12 w-12 place-items-center rounded-full bg-slate-900 text-white ring-8 ring-white shadow-card-hover"><MapPin className="h-5 w-5" /></span>
     </div>
     <Pin className="float-a left-[14%] top-[22%]" label="Shop" />
-    <Pin className="float-b right-[10%] top-[30%]" label="Thela · Live Spot" tone="gold" live />
+    <Pin className="float-b right-[10%] top-[30%]" label="Street Cart · Live Location" tone="gold" live />
     <Pin className="float-b bottom-[20%] left-[20%]" label="Pickup" />
     <Pin className="float-a bottom-[14%] right-[16%]" label="Delivery" />
     <span className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white">Within 10 km of you</span>
@@ -69,13 +69,13 @@ const HeroVisual = () => (
 );
 
 const ROLES = [
-  { icon: ShoppingBag, key: "customer", title: "Customer", text: "Discover nearby stores and thelas, check live availability, and choose the options each seller provides.", cta: "Start exploring", to: "/shop" },
+  { icon: ShoppingBag, key: "customer", title: "Customer", text: "Discover nearby stores and street carts, check live availability, and choose the options each seller provides.", cta: "Start exploring", to: "/shop" },
   { icon: Store, key: "shop", title: "Shop / Store", text: "Share your catalog, update stock, and receive nearby orders.", cta: "List my shop", to: "/login?mode=signup&as=shop" },
-  { icon: Radio, key: "thela", title: "Thela / Street Cart", text: "Mobile cart or stall — pin today's live GPS spot so nearby buyers can walk right to you.", cta: "Put my thela on the map", to: "/login?mode=signup&as=thela", accent: true },
+  { icon: Radio, key: "thela", title: "Street Cart", text: "Mobile cart or stall — pin today's live location so nearby buyers can find you.", cta: "List my street cart", to: "/login?mode=signup&as=thela", accent: true },
 ];
 
 const STEPS = [
-  [Search, "Open BlipOut", "See shops and thelas within 10 km, live open status and what's in stock."],
+  [Search, "Open BlipOut", "See shops and street carts within 10 km, live open status, and available products."],
   [Footprints, "Walk in or order", "Get directions, choose pickup, or ask the store about an option it offers."],
   [Bike, "Pay direct", "Pay the shop directly with UPI or card via Razorpay. No middleman markup."],
 ];
@@ -113,14 +113,14 @@ export default function Landing() {
               Your neighbourhood, <span className="bg-gradient-to-r from-indigo-600 to-indigo-400 bg-clip-text text-transparent">in stock</span> and one tap away.
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
-              Find the kirana, chemist, bakery and the thela on the corner. See who's open, check live stock, and order directly with the store.
+              Find grocery stores, pharmacies, bakeries, and street carts nearby. See what's open, check availability, and order directly from the store.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link to="/shop" data-testid="hero-explore-btn" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 text-sm font-semibold text-white shadow-card-hover hover:bg-slate-800">
                 Explore nearby stores <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link to="/login?mode=signup" data-testid="hero-seller-btn" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-900 hover:border-slate-900">
-                List your shop or thela
+                List your shop or street cart
               </Link>
             </div>
           </motion.div>
@@ -172,15 +172,15 @@ export default function Landing() {
           <div className="pointer-events-none absolute -bottom-40 -right-40 h-[28rem] w-[28rem] rounded-full border border-white/5" />
           <div className="relative grid items-center gap-10 lg:grid-cols-[1.3fr_1fr]">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">For thelas & street carts</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">For street cart owners</p>
               <h2 className="mt-3 text-3xl font-semibold leading-tight sm:text-5xl">Your cart moves. <span className="text-indigo-300">Your customers follow.</span></h2>
               <p className="mt-5 max-w-lg text-slate-300">Parked somewhere new today? One tap pins your live GPS spot, and buyers nearby get walking directions straight to you.</p>
               <Link to="/login?mode=signup&as=thela" data-testid="thela-cta" className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-indigo-400 px-6 text-sm font-semibold text-slate-900 hover:bg-indigo-300">
-                Put my thela on the map <ArrowRight className="h-4 w-4" />
+                List my street cart <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-400/15 px-2.5 py-1 text-xs font-semibold text-indigo-300"><span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />Thela · Live Spot</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-400/15 px-2.5 py-1 text-xs font-semibold text-indigo-300"><span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />Street Cart · Live Location</span>
               <div className="mt-4 flex h-14 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-slate-900"><Navigation className="h-4 w-4" />Pin My Current GPS Location</div>
               <p className="mt-3 text-center text-xs text-slate-400">Update it every time you move</p>
             </div>

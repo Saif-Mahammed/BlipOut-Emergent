@@ -76,6 +76,9 @@ export const asList = (d, ...keys) => {
 };
 
 export const api = {
+  msg91WidgetConfig: () => data(http.get("/api/v1/public/auth/widget-config")),
+  pushVapidKey: () => data(http.get("/api/v1/public/push/vapid-key")),
+  subscribePush: (subscription) => data(http.post("/api/v1/push/subscribe", { subscription })),
   verifyWidgetOtp: async (accessToken) => {
     const result = await data(http.post("/api/v1/auth/verify-widget-otp", { accessToken }));
     return { ...result, user: normalizeProfile(result.user || result.profile) };

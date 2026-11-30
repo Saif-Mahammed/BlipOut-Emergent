@@ -36,7 +36,7 @@ const PhoneStep = ({ phone, setPhone, busy, onSend, signup, setMode }) => (
           className={`h-10 rounded-lg text-sm font-semibold transition-colors ${(k === "signup") === signup ? "bg-white text-slate-900 shadow-card" : "text-slate-500 hover:text-slate-900"}`}>{l}</button>
       ))}
     </div>
-    <div className="mt-6"><Header title={signup ? "Create your BlipOut account" : "Welcome back"} text={signup ? "Customers, shops and thelas all start with a mobile number." : "Enter your mobile number. We'll text you a one-time code."} /></div>
+    <div className="mt-6"><Header title={signup ? "Create your BlipOut account" : "Welcome back"} text={signup ? "Customers, shops, and street carts all start with a mobile number." : "Enter your mobile number. We'll text you a one-time code."} /></div>
     <form onSubmit={(e) => { e.preventDefault(); onSend(); }} className="mt-6 space-y-4">
       <label className="flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-card focus-within:border-slate-900 transition-colors">
         <span className="flex items-center gap-2 border-r border-slate-200 pr-3 text-sm font-semibold text-slate-900">
@@ -75,9 +75,9 @@ const OtpStep = ({ phone, otp, setOtp, busy, left, onVerify, onResend, onBack })
 );
 
 const ROLE_OPTS = [
-  ["customer", "Customer", "Discover nearby stores & thelas, get directions, and order for pickup or store-arranged delivery.", ShoppingBag],
+  ["customer", "Customer", "Discover nearby stores and street carts, get directions, and order for pickup or store-arranged delivery.", ShoppingBag],
   ["shop", "Shop / Store", "Fixed neighborhood shop with a catalog, store pickup and optional store-arranged delivery.", Store],
-  ["thela", "Thela / Street Cart", "Mobile cart or stall — pin today's live GPS spot so nearby buyers can walk right to you.", Radio],
+  ["thela", "Street Cart", "Mobile cart or stall — share your live location so nearby buyers can find you.", Radio],
 ];
 
 const RoleStep = ({ value, onChange, onNext }) => (
@@ -134,10 +134,10 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
   const ok = name.trim() && (!seller || (storeName.trim() && legalName.trim() && storeEmail.trim() && addressLine1.trim().length >= 4 && locality.trim() && city.trim() && state.trim() && pincode.trim().length >= 4 && panNumber.trim() && (!gstRegistered || gstin.trim()) && bankAccountName.trim() && bankAccountNumber.trim() && bankIfsc.trim() && spot && routeTermsAccepted));
   return (
     <>
-      <Header onBack={onBack} title={seller ? (role === "thela" ? "Set up your thela" : "Set up your shop") : "Complete your profile"} text={seller ? "Apply to serve buyers within 10 km. Your store appears after verification." : "One last step so stores know who they're serving."} />
+      <Header onBack={onBack} title={seller ? (role === "thela" ? "Set up your street cart" : "Set up your shop") : "Complete your profile"} text={seller ? "Apply to serve buyers within 10 km. Your store appears after verification." : "One last step so stores know who they're serving."} />
       <div className="mt-6 space-y-3">
         <input data-testid="profile-name-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className={inputCls} />
-        {seller && <input data-testid="store-name-input" value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={role === "thela" ? "Thela name, e.g. Raju's Chaat" : "Shop name"} className={inputCls} />}
+        {seller && <input data-testid="store-name-input" value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={role === "thela" ? "Street cart name, e.g. Raju's Chaat" : "Shop name"} className={inputCls} />}
         {seller && <>
           <input data-testid="store-email-input" type="email" value={storeEmail} onChange={(e) => setStoreEmail(e.target.value)} placeholder="Store email" className={inputCls} />
           <input value={legalName} onChange={(e) => setLegalName(e.target.value)} placeholder="Legal business name" className={inputCls} />
@@ -196,16 +196,31 @@ export default function Login() {
   const setMode = (m) => setParams((p) => { const n = new URLSearchParams(p); if (m === "signup") n.set("mode", "signup"); else n.delete("mode"); return n; }, { replace: true });
 
   useEffect(() => {
-    if (!WIDGET_ID || !TOKEN_AUTH) {
-      toast.error("Secure sign-in is not configured. Please contact support.");
-      return;
-    }
-    loadScript("https://verify.msg91.com/otp-provider.js")
-      .then(() => {
-        window.initSendOTP?.({ widgetId: WIDGET_ID, tokenAuth: TOKEN_AUTH, exposeMethods: true, success: () => {}, failure: () => {} });
-        setReady(true);
-      })
-      .catch(() => toast.error("Couldn't load secure sign-in. Please refresh."));
+    let active = true;
+    const initializeWidget = async () => {
+      try {
+        let widgetId = WIDGET_ID;
+        let tokenAuth = TOKEN_AUTH;
+        if (!widgetId || !tokenAuth) {
+          const config = await api.msg91WidgetConfig();
+          widgetId ||= config?.widgetId || "";
+          tokenAuth ||= config?.tokenAuth || "";
+        }
+        if (!widgetId || !tokenAuth) {
+          throw new Error("Secure sign-in is not configured. Please contact support.");
+        }
+        await loadScript("https://verify.msg91.com/otp-provider.js");
+        if (typeof window.initSendOTP !== "function") {
+          throw new Error("Couldn't load secure sign-in. Please refresh.");
+        }
+        window.initSendOTP({ widgetId, tokenAuth, exposeMethods: true, success: () => {}, failure: () => {} });
+        if (active) setReady(true);
+      } catch (error) {
+        if (active) toast.error(error?.message || "Couldn't load secure sign-in. Please refresh.");
+      }
+    };
+    initializeWidget();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {

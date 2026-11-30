@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useShop } from "@/context/ShopContext";
 import { api, asList, errorMessage } from "@/lib/api";
 import { toNote } from "@/lib/normalize";
+import { enablePushNotifications, syncPushNotifications } from "@/lib/push";
 import { when } from "@/components/Dash";
 
 const ICON = { refund: Sparkles, cancel: XCircle, ai: Sparkles, order: Package, special: Flame, community: MessageCircle, review: Star };
@@ -17,6 +18,8 @@ export default function NotificationBell({ dark = false }) {
   const [server, setServer] = useState([]);
   const [serverError, setServerError] = useState(null);
   const [perm, setPerm] = useState(canPush ? Notification.permission : "denied");
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
   const seen = useRef(null);
   const nav = useNavigate();
 
@@ -31,15 +34,45 @@ export default function NotificationBell({ dark = false }) {
     return () => { live = false; clearInterval(t); };
   }, [isAuthed]);
 
+  useEffect(() => {
+    if (!isAuthed || perm !== "granted" || !canPush) {
+      setPushSubscribed(false);
+      return undefined;
+    }
+    let active = true;
+    syncPushNotifications(api)
+      .then((subscribed) => { if (active) setPushSubscribed(subscribed); })
+      .catch((error) => { if (active) setServerError(error?.message || errorMessage(error)); });
+    return () => { active = false; };
+  }, [isAuthed, perm]);
+
   const all = [...localNotes, ...server].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   const unread = all.filter((n) => !n.read);
 
   useEffect(() => {
     const ids = new Set(unread.map((n) => n.id));
-    if (seen.current && perm === "granted" && document.hidden)
+    if (seen.current && perm === "granted" && !pushSubscribed && document.hidden)
       unread.filter((n) => !seen.current.has(n.id)).slice(0, 3).forEach((n) => new Notification(n.title, { body: n.body, icon: "/blipout-logo.png", tag: n.id }));
     seen.current = ids;
-  }, [unread.map((n) => n.id).join(), perm]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [unread.map((n) => n.id).join(), perm, pushSubscribed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const enablePush = async () => {
+    if (!isAuthed || pushBusy) return;
+    setPushBusy(true);
+    setServerError(null);
+    try {
+      const result = await enablePushNotifications(api);
+      setPerm(result.permission);
+      setPushSubscribed(result.subscribed);
+      if (result.permission === "denied") {
+        setServerError("Notifications are blocked. Allow them in your browser or app settings, then try again.");
+      }
+    } catch (error) {
+      setServerError(error?.message || errorMessage(error));
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const open = async (o) => {
     if (o || !unread.length) return;
@@ -73,8 +106,8 @@ export default function NotificationBell({ dark = false }) {
       <PopoverContent align="end" className="w-[22rem] max-w-[calc(100vw-1.5rem)] rounded-2xl p-0 shadow-card-hover">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <p className="text-sm font-semibold text-slate-900">Notifications</p>
-          {canPush && perm === "default" && (
-            <button data-testid="notif-enable-push" onClick={() => Notification.requestPermission().then(setPerm)} className="text-xs font-semibold text-indigo-700 hover:underline">Turn on phone alerts</button>
+          {isAuthed && canPush && (perm === "default" || (perm === "granted" && !pushSubscribed)) && (
+            <button data-testid="notif-enable-push" disabled={pushBusy} onClick={enablePush} className="text-xs font-semibold text-indigo-700 hover:underline disabled:opacity-60">{pushBusy ? "Enabling…" : "Turn on phone alerts"}</button>
           )}
         </div>
         <div data-testid="notif-list" className="max-h-96 overflow-y-auto">
@@ -83,7 +116,7 @@ export default function NotificationBell({ dark = false }) {
             <div data-testid="notif-empty" className="px-6 py-10 text-center">
               <Bell className="mx-auto h-6 w-6 text-slate-300" />
               <p className="mt-2 text-sm font-medium text-slate-700">All caught up</p>
-              <p className="mt-1 text-xs text-slate-500">Order updates, favourite thela specials and replies show up here.</p>
+              <p className="mt-1 text-xs text-slate-500">Order updates, favourite street cart specials and replies show up here.</p>
             </div>
           ) : all.slice(0, 30).map((n) => {
             const Icon = ICON[n.kind] || Info;

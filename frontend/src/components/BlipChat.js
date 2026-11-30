@@ -13,7 +13,7 @@ const newSession = () => `chat_${Date.now().toString(36)}${Math.random().toStrin
 const read = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } };
 
 const SUGGEST = {
-  customer: ["Which thelas are open near me?", "Cancel my last order", "Where's my refund?", "Find fresh curd nearby"],
+  customer: ["Which street carts are open near me?", "Cancel my last order", "Where's my refund?", "Find fresh curd nearby"],
   store_owner: ["How do I scan a product?", "Why was an order auto-cancelled?", "Post today's specials", "Pause my store for 1 hour"],
 };
 

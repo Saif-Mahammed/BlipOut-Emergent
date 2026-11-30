@@ -19,9 +19,9 @@ const AccountMenu = () => {
   const nav = useNavigate();
   if (!isAuthed)
     return (
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <Link to="/login" data-testid="header-login-link" className="hidden h-10 items-center rounded-xl px-3 text-sm font-semibold text-slate-900 hover:bg-slate-100 transition-colors sm:inline-flex">Sign in</Link>
-        <Link to="/login?mode=signup" data-testid="header-signup-link" className="inline-flex h-10 items-center rounded-xl border border-slate-900 px-3 text-sm font-semibold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors">Sign up</Link>
+        <Link to="/login?mode=signup" data-testid="header-signup-link" className="inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-xl border border-slate-900 px-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors sm:px-3">Sign up</Link>
       </div>
     );
   const label = user?.name || user?.phone || user?.mobile || "Account";
@@ -50,14 +50,14 @@ export default function TopBar() {
   const nav = useNavigate();
   return (
     <header data-testid="top-bar" className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-3 sm:gap-3 sm:px-6 lg:px-8">
         <Logo />
         <button data-testid="location-picker-btn" onClick={() => setLocationOpen(true)}
-          className="flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-slate-100 transition-colors">
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl px-1 py-1.5 text-left hover:bg-slate-100 transition-colors sm:gap-2 sm:px-2">
           <MapPin className="h-4 w-4 shrink-0 text-slate-900" />
           <span className="min-w-0">
             <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-500">Within 10 km</span>
-            <span data-testid="location-label" className="block max-w-[150px] truncate text-sm font-semibold text-slate-900 sm:max-w-[220px]">{location?.label || "Set location"}</span>
+            <span data-testid="location-label" className="block max-w-[calc(100vw-270px)] truncate text-sm font-semibold text-slate-900 sm:max-w-[220px]">{location?.label || "Set location"}</span>
           </span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
         </button>
@@ -75,7 +75,7 @@ export default function TopBar() {
             className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
         </label>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           {isAuthed && (
             <button data-testid="wallet-badge" onClick={() => setTopupOpen(true)}
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 hover:border-slate-300 transition-colors">

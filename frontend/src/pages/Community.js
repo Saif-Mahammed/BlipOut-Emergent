@@ -26,7 +26,7 @@ const Composer = ({ onPost, area }) => {
   return (
     <div data-testid="community-composer" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
       <textarea data-testid="community-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={280} rows={3}
-        placeholder="Which thela has the best punugulu today? Any shop with fresh curd?" className="w-full resize-none bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
+        placeholder="Which street cart has the best snacks today? Which shop has fresh curd?" className="w-full resize-none bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
         <div className="flex gap-1.5">
           {KINDS.map(([k, l, Icon]) => (
@@ -99,7 +99,7 @@ export default function Community() {
             </div>
           )}
           {feed.loading ? <ListSkeleton rows={3} /> : feed.error ? <ErrorState testid="community-error" message={feed.error} onRetry={feed.reload} />
-            : !feed.data?.length ? <EmptyState testid="community-empty" title={`${region.greet}! Be the first to post`} text="Share a tip about your favourite thela or ask what's fresh today." />
+            : !feed.data?.length ? <EmptyState testid="community-empty" title={`${region.greet}! Be the first to post`} text="Share a tip about your favourite street cart or ask what's fresh today." />
             : feed.data.map((p) => <PostCard key={p.id} p={p} onLike={like} />)}
           {hasLoc && <p className="flex items-center justify-center gap-1.5 pt-2 text-xs text-slate-400"><Users className="h-3.5 w-3.5" />Be kind. Neighbours read this.</p>}
         </div>
