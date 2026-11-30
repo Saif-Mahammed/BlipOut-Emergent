@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { ChevronRight, Star, LifeBuoy } from "lucide-react";
+import { ChevronRight, Star, LifeBuoy, ReceiptText } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { api, asList, errorMessage } from "@/lib/api";
@@ -16,6 +16,8 @@ const OrderDetail = ({ id }) => {
   const [error, setError] = useState(null);
   const [rateOpen, setRateOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const [invoiceError, setInvoiceError] = useState(null);
 
   const load = useCallback(() => api.order(id).then((d) => { setOrder(toOrder({ ...(d.order || d), items: d.items || d.order?.items || [] })); setError(null); }).catch((e) => setError(errorMessage(e))), [id]);
   useEffect(() => { setOrder(null); load(); }, [load]);
@@ -28,6 +30,28 @@ const OrderDetail = ({ id }) => {
   if (error && !order) return <ErrorState testid="order-error" message={error} onRetry={load} />;
   if (!order) return <Skeleton className="h-[480px] rounded-2xl bg-slate-200/70" />;
   const finished = order.status === "delivered";
+
+  const openInvoice = async () => {
+    const invoiceWindow = window.open("about:blank", "_blank");
+    if (!invoiceWindow) {
+      setInvoiceError("Allow pop-ups to view your receipt.");
+      return;
+    }
+    invoiceWindow.opener = null;
+    setInvoiceLoading(true);
+    setInvoiceError(null);
+    try {
+      const invoice = await api.orderInvoice(id);
+      const invoiceUrl = URL.createObjectURL(invoice);
+      invoiceWindow.location.href = invoiceUrl;
+      window.setTimeout(() => URL.revokeObjectURL(invoiceUrl), 60000);
+    } catch (e) {
+      invoiceWindow.close();
+      setInvoiceError(errorMessage(e));
+    } finally {
+      setInvoiceLoading(false);
+    }
+  };
 
   return (
     <div data-testid="order-detail" className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-card p-5">
@@ -49,9 +73,11 @@ const OrderDetail = ({ id }) => {
         <li className="flex justify-between px-3 py-2 text-sm font-semibold"><span>Total</span><span data-testid="order-detail-total" className="tabular-nums">{inr(order.total)}</span></li>
       </ul>
       <div className="grid gap-2 sm:grid-cols-2">
+        <Btn data-testid="order-invoice-btn" variant="secondary" disabled={invoiceLoading} onClick={openInvoice}><ReceiptText className="h-4 w-4" />{invoiceLoading ? "Preparing receipt…" : "View receipt / bill"}</Btn>
         <Btn data-testid="rate-order-btn" disabled={!finished} onClick={() => setRateOpen(true)}><Star className="h-4 w-4" />{order.rating ? `Rated ${order.rating}/5` : "Rate order"}</Btn>
         <Btn data-testid="report-issue-btn" variant="secondary" onClick={() => setIssueOpen(true)}><LifeBuoy className="h-4 w-4" />Request a refund</Btn>
       </div>
+      {invoiceError && <p role="alert" className="text-sm text-red-600">{invoiceError}</p>}
       <RatingDialog order={order} open={rateOpen} onOpenChange={setRateOpen} onDone={load} />
       <IssueSheet order={order} open={issueOpen} onOpenChange={setIssueOpen} onDone={load} />
     </div>

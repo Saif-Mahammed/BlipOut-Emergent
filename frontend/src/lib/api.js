@@ -177,6 +177,7 @@ export const api = {
   },
   orders: () => data(http.get("/api/v1/orders")),
   order: (id) => data(http.get(`/api/v1/orders/${id}`)),
+  orderInvoice: (id) => http.get(`/api/v1/orders/${id}/invoice`, { responseType: "blob" }).then((r) => r.data),
   rateOrder: (id, body) => data(http.post("/api/v1/engagement/reviews", { ...body, orderId: id })),
   wallet: () => data(http.get("/api/v1/wallet")),
   topupWallet: async (body) => {
