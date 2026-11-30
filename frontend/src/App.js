@@ -2,6 +2,7 @@ import "@/App.css";
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
+import { ErrorState } from "@/components/Primitives";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ShopProvider } from "@/context/ShopContext";
 import TopBar from "@/components/TopBar";
@@ -33,8 +34,12 @@ const ScrollTop = () => {
 const Chrome = ({ children }) => (useLocation().pathname === "/" ? null : children);
 
 const RoleRoute = ({ allow, children }) => {
-  const { role, loading, isAuthed } = useAuth();
+  const { role, loading, isAuthed, sessionError, retrySession } = useAuth();
   if (isAuthed && loading) return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500">Loading…</div>;
+  if (isAuthed && sessionError) {
+    return <div className="mx-auto max-w-2xl px-4 py-12"><ErrorState message={sessionError} onRetry={retrySession} testid="session-restore-error" /></div>;
+  }
+  if (isAuthed && !role) return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500">Restoring your account…</div>;
   return allow.includes(role) ? children : <Navigate to="/" replace />;
 };
 

@@ -24,10 +24,11 @@ export function AuthProvider({ children }) {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
+    setSessionError(null);
   }, []);
 
   useEffect(() => {
-    if (!token) { setLoading(false); return; }
+    if (!token) { setUser(null); setSessionError(null); setLoading(false); return; }
     setLoading(true);
     setSessionError(null);
     api.session()
@@ -39,10 +40,11 @@ export function AuthProvider({ children }) {
   const signIn = (t, u) => {
     localStorage.setItem(TOKEN_KEY, t);
     setUser(u);
+    setSessionError(null);
     setToken(t);
   };
 
-  const role = user?.role || "customer";
+  const role = user?.role || (token ? null : "customer");
   return (
     <Ctx.Provider value={{ token, user, loading, role, signIn, signOut, isAuthed: !!token, sessionError, retrySession: () => setTick((t) => t + 1) }}>
       {children}
