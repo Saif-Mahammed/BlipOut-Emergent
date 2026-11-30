@@ -11,25 +11,74 @@ const FIELDS = [["name", "Product name", 2], ["brand", "Brand", 1], ["category",
 
 export default function ScanProduct({ storeId, open, onOpenChange, onCreated }) {
   const input = useRef(null);
+  const photoUrl = useRef(null);
   const [photo, setPhoto] = useState(null);
+  const [imageFile, setImageFile] = useState(null);
   const [f, setF] = useState(null);
   const [draftId, setDraftId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const reset = () => { setPhoto(null); setF(null); setDraftId(null); };
+  const reset = () => {
+    if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
+    photoUrl.current = null;
+    setPhoto(null); setImageFile(null); setF(null); setDraftId(null);
+  };
+
+  const decodeProductImage = async (file) => {
+    if (typeof createImageBitmap === "function") {
+      try { return await createImageBitmap(file); } catch { /* Use the browser image decoder below. */ }
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      return await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight, image, close: () => {} });
+        image.onerror = () => reject(new Error("This photo format cannot be read. Choose or capture a JPG, PNG, or WebP photo."));
+        image.src = url;
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const prepareProductImage = async (file) => {
+    if (!file.type.startsWith("image/")) throw new Error("Choose a photo of the product label or package.");
+    if (file.size > 25 * 1024 * 1024) throw new Error("Choose a product photo smaller than 25 MB.");
+    const bitmap = await decodeProductImage(file);
+    try {
+      const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Could not prepare this photo in your browser. Try another image.");
+      context.drawImage(bitmap.image || bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.86, 0.76, 0.66, 0.56]) {
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+        if (blob && blob.size <= 1.8 * 1024 * 1024) return new File([blob], "blipout-product.jpg", { type: "image/jpeg" });
+      }
+      throw new Error("Could not compress this photo enough. Try a smaller or clearer product photo.");
+    } finally {
+      bitmap.close?.();
+    }
+  };
 
   const scan = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) return toast.error("Photo must be under 8 MB");
-    setPhoto(URL.createObjectURL(file)); setF(null); setBusy(true);
+    if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
+    photoUrl.current = URL.createObjectURL(file);
+    setPhoto(photoUrl.current);
+    setImageFile(null); setF(null); setDraftId(null); setBusy(true);
     try {
-      const d = await api.aiScanProduct(file, storeId);
+      const preparedImage = await prepareProductImage(file);
+      setImageFile(preparedImage);
+      const d = await api.aiScanProduct(preparedImage, storeId);
       const p = d?.scan ?? {};
       setDraftId(d?.id || d?.product?.id || null);
-      setF({ name: p.name ?? d.name ?? "", brand: p.brand ?? "", category: p.category ?? "", unit: p.unit ?? p.size ?? d.unit ?? "unit", barcode: p.barcode ?? d.barcode ?? "", price: String(p.price_suggestion_inr ?? p.mrp_inr ?? d.price ?? ""), mrp: String(p.mrp_inr ?? d.compare_price ?? ""), stock: "0", description: p.description ?? d.description ?? "", image_url: "", in_stock: false, confidence: p.confidence ?? null });
+      setF({ name: p.name ?? d.name ?? "", brand: p.brand ?? "", category: p.category ?? "", unit: p.unit ?? p.size ?? d.unit ?? "unit", barcode: p.barcode ?? d.barcode ?? "", price: String(p.price_suggestion_inr ?? p.mrp_inr ?? d.price ?? ""), mrp: String(p.mrp_inr ?? d.compare_price ?? ""), stock: "1", description: p.description ?? d.description ?? "", image_url: "", in_stock: true, confidence: p.confidence ?? null });
       toast.success("Blip AI filled in the details — check and add");
-    } catch (err) { toast.error(errorMessage(err)); setPhoto(null); }
+    } catch (err) { toast.error(err.response ? errorMessage(err) : err.message); reset(); }
     setBusy(false);
   };
 
@@ -38,9 +87,16 @@ export default function ScanProduct({ storeId, open, onOpenChange, onCreated }) 
     try {
       const { confidence, in_stock: inStock, ...body } = f;
       if (!draftId) throw new Error("The scanned draft is missing. Scan the product again.");
-      await api.updateProduct(draftId, { ...body, price: Number(f.price), comparePrice: f.mrp ? Number(f.mrp) : undefined, stockQty: inStock ? Number(f.stock || 0) : 0, isActive: true });
+      const price = Number(f.price);
+      const stockQty = Number(f.stock);
+      if (!Number.isFinite(price) || price <= 0) throw new Error("Enter a valid product price greater than ₹0.");
+      if (!Number.isInteger(stockQty) || stockQty < 0 || (inStock && stockQty < 1)) throw new Error("Enter at least 1 item in stock, or switch In stock off.");
+      if (imageFile) await api.uploadProductImage(draftId, imageFile);
+      const productName = f.brand.trim() && !f.name.toLowerCase().includes(f.brand.trim().toLowerCase()) ? `${f.brand.trim()} ${f.name.trim()}` : f.name.trim();
+      const description = [f.description.trim(), f.category.trim() ? `Category: ${f.category.trim()}` : ""].filter(Boolean).join("\n");
+      await api.updateProduct(draftId, { ...body, name: productName, description, price, comparePrice: f.mrp ? Number(f.mrp) : undefined, stockQty: inStock ? stockQty : 0, isActive: true });
       toast.success(`${f.name} added to inventory`); reset(); onCreated();
-    } catch (e) { toast.error(errorMessage(e)); }
+    } catch (e) { toast.error(e.response ? errorMessage(e) : e.message); }
     setBusy(false);
   };
 
@@ -61,7 +117,7 @@ export default function ScanProduct({ storeId, open, onOpenChange, onCreated }) 
             <span className="text-sm font-semibold">{busy && !f ? "Blip AI is reading the pack…" : photo ? "Scan again" : "Tap to open camera"}</span>
           </span>
         </button>
-        <input ref={input} data-testid="scan-file-input" type="file" accept="image/*" capture="environment" className="hidden" onChange={scan} />
+        <input ref={input} data-testid="scan-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" className="hidden" onChange={scan} />
         {f && (
           <div data-testid="scan-result" className="space-y-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700"><Sparkles className="h-3.5 w-3.5" />Auto-filled{f.confidence != null ? ` · ${Math.round(f.confidence * 100)}% sure` : ""} — edit anything</p>

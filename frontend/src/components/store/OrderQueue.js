@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Phone } from "lucide-react";
+import { Phone, Clock3 } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { inr } from "@/lib/normalize";
 import { StatusBadge, EmptyState, ErrorState, Btn } from "@/components/Primitives";
@@ -46,28 +46,27 @@ const OrderCard = ({ o, onChanged }) => {
   };
 
   return (
-    <li data-testid={`queue-order-${o.id}`} className="space-y-3 p-4 sm:p-5">
+    <li data-testid={`queue-order-${o.id}`} className={`space-y-3 p-4 sm:p-5 ${NEW.includes(o.status) ? "bg-violet-50/50" : "bg-white"}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-semibold text-slate-900">#{o.code}</span>
+        <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-slate-900">Order #{o.code}</p><p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><Clock3 className="h-3 w-3" />{when(o.createdAt)}</p></div>
         <KindBadge kind={kind} />
         <StatusBadge status={o.status} />
-        <span className="ml-auto text-xs text-slate-400">{when(o.createdAt)}</span>
       </div>
       {NEW.includes(o.status) && o.autoCancelAt && <p data-testid={`autocancel-${o.id}`} className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">Accept by {new Date(o.autoCancelAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })} — Blip AI auto-cancels &amp; refunds after that</p>}
       {o.status === "cancelled" && o.cancelReason && <p className="text-xs text-rose-700">Cancelled: {o.cancelReason}</p>}
-      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-        <span className="text-slate-600">{o.items.map((i) => `${i.qty}× ${i.name}`).join(", ") || "—"}</span>
-        <span className="font-semibold tabular-nums text-slate-900">{inr(o.total)}</span>
+      <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-white/80 p-3 text-sm">
+        <div className="min-w-0 flex-1 space-y-1">{o.items.length ? o.items.map((i, index) => <p key={`${i.name}-${index}`} className="text-slate-700"><span className="font-medium">{i.qty} ×</span> {i.name}</p>) : <p className="text-slate-500">Order items</p>}</div>
+        <div className="shrink-0 text-right"><p className="text-[11px] text-slate-500">Order total</p><p className="mt-0.5 font-semibold tabular-nums text-slate-900">{inr(o.total)}</p></div>
       </div>
       {(o.customerName || o.customerPhone || o.addressLabel) && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-          {o.customerName && <span>{o.customerName}</span>}
-          {o.customerPhone && <a href={`tel:${o.customerPhone}`} className="inline-flex items-center gap-1 hover:text-slate-900"><Phone className="h-3 w-3" />{o.customerPhone}</a>}
-          {kind === "delivery" && o.addressLabel && <span className="truncate">Customer location: {o.addressLabel}</span>}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-600">
+          {o.customerName && <span className="font-medium text-slate-800">{o.customerName}</span>}
+          {o.customerPhone && <a href={`tel:${o.customerPhone}`} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 hover:border-violet-300 hover:text-violet-700"><Phone className="h-3.5 w-3.5" />Call customer</a>}
+          {kind === "delivery" && o.addressLabel && <span className="w-full break-words text-slate-500">Customer location: {o.addressLabel}</span>}
+        </div>
       )}
       {next && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           {NEW.includes(o.status) && (
             <Btn data-testid={`decline-${o.id}`} variant="secondary" disabled={busy} className="h-10" onClick={async () => {
               setBusy(true);
@@ -76,12 +75,12 @@ const OrderCard = ({ o, onChanged }) => {
               setBusy(false);
             }}>Decline</Btn>
           )}
-          <Btn data-testid={`advance-${o.id}`} disabled={busy} onClick={advance} className="h-10">{busy ? "Updating…" : next[1]}</Btn>
+          <Btn data-testid={`advance-${o.id}`} disabled={busy} onClick={advance} className="h-11 sm:min-w-48">{busy ? "Updating…" : next[1]}</Btn>
         </div>
       )}
-      {((kind === "delivery" && o.status === "store_handoff") || (kind === "pickup" && o.status === "ready_for_pickup")) && o.protectionState !== "SETTLED" && <div className="flex gap-2">
-        <input aria-label="Buyer handoff code" value={deliveryOtp} onChange={(e) => setDeliveryOtp(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" autoComplete="one-time-code" placeholder="Buyer’s 4-digit code" className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm" />
-        <Btn data-testid={`verify-delivery-otp-${o.id}`} disabled={busy || deliveryOtp.length !== 4} onClick={verifyOtp} className="h-10">Confirm handoff</Btn>
+      {((kind === "delivery" && o.status === "store_handoff") || (kind === "pickup" && o.status === "ready_for_pickup")) && o.protectionState !== "SETTLED" && <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+        <input aria-label="Buyer handoff code" value={deliveryOtp} onChange={(e) => setDeliveryOtp(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" autoComplete="one-time-code" placeholder="Buyer’s 4-digit code" className="h-11 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm text-center tracking-[0.3em]" />
+        <Btn data-testid={`verify-delivery-otp-${o.id}`} disabled={busy || deliveryOtp.length !== 4} onClick={verifyOtp} className="h-11">Confirm handoff</Btn>
       </div>}
     </li>
   );
@@ -89,7 +88,7 @@ const OrderCard = ({ o, onChanged }) => {
 
 export default function OrderQueue({ orders }) {
   const [tab, setTab] = useState("new");
-  const list = orders.data || [];
+  const list = [...(orders.data || [])].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   const count = (k) => list.filter((o) => BUCKETS[k](o.status)).length;
   const shown = list.filter((o) => BUCKETS[tab](o.status));
   return (

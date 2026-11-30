@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { api, asList, errorMessage } from "@/lib/api";
 import { toOrder, inr } from "@/lib/normalize";
 import { StatusBadge, ErrorState, EmptyState, Btn } from "@/components/Primitives";
-import { Tracker, RatingDialog, IssueSheet, AiOrderStatus } from "@/components/OrderParts";
+import { Tracker, RatingDialog, IssueSheet, AiOrderStatus, ReturnRequest } from "@/components/OrderParts";
 
 const FINAL = ["delivered", "cancelled"];
 const when = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
@@ -75,7 +75,8 @@ const OrderDetail = ({ id }) => {
       <div className="grid gap-2 sm:grid-cols-2">
         <Btn data-testid="order-invoice-btn" variant="secondary" disabled={invoiceLoading} onClick={openInvoice}><ReceiptText className="h-4 w-4" />{invoiceLoading ? "Preparing receipt…" : "View receipt / bill"}</Btn>
         <Btn data-testid="rate-order-btn" disabled={!finished} onClick={() => setRateOpen(true)}><Star className="h-4 w-4" />{order.rating ? `Rated ${order.rating}/5` : "Rate order"}</Btn>
-        <Btn data-testid="report-issue-btn" variant="secondary" onClick={() => setIssueOpen(true)}><LifeBuoy className="h-4 w-4" />Request a refund</Btn>
+        <Btn data-testid="report-issue-btn" variant="secondary" onClick={() => setIssueOpen(true)}><LifeBuoy className="h-4 w-4" />Report an issue</Btn>
+        <ReturnRequest order={order} />
       </div>
       {invoiceError && <p role="alert" className="text-sm text-red-600">{invoiceError}</p>}
       <RatingDialog order={order} open={rateOpen} onOpenChange={setRateOpen} onDone={load} />

@@ -170,13 +170,24 @@ export const api = {
   },
   verifyProDiscoverySubscription: (id, body) => data(http.post(`/api/v1/stores/${id}/subscription`, body)),
   createOrder: async (body) => {
-    if (!body.groups) return data(http.post("/api/v1/orders", body));
+    if (!body.groups) {
+      try {
+        return await data(http.post("/api/v1/orders", body));
+      } catch (error) {
+        const paidGatewayOrder = body.gatewayOrderId && body.gatewayPaymentId && body.gatewaySignature;
+        if (!paidGatewayOrder || (error.response && error.response.status < 500)) throw error;
+        await new Promise((resolve) => window.setTimeout(resolve, 800));
+        return data(http.post("/api/v1/orders", body));
+      }
+    }
     const result = await data(http.post("/api/v1/orders/checkout", body, withIdempotency(checkoutKeyFor(body.groups))));
     localCheckoutKeys.delete(JSON.stringify(body.groups));
     return result;
   },
   orders: () => data(http.get("/api/v1/orders")),
   order: (id) => data(http.get(`/api/v1/orders/${id}`)),
+  returnRequest: (id) => data(http.get(`/api/v1/orders/${id}/return-request`)),
+  createReturnRequest: (id, body) => data(http.post(`/api/v1/orders/${id}/return-request`, body)),
   orderInvoice: (id) => http.get(`/api/v1/orders/${id}/invoice`, { responseType: "blob" }).then((r) => r.data),
   rateOrder: (id, body) => data(http.post("/api/v1/engagement/reviews", { ...body, orderId: id })),
   wallet: () => data(http.get("/api/v1/wallet")),
@@ -194,6 +205,7 @@ export const api = {
   updateOrderStatus: (id, status) => data(http.patch(`/api/v1/orders/${id}/status`, { status })),
   verifyDeliveryOtp: (id, otp) => data(http.post(`/api/v1/orders/${id}/verify-delivery-otp`, { otp })),
   uploadProof: (id, file) => data(http.post(`/api/v1/orders/${id}/proofs`, fileBody(file, "file"))),
+  uploadProductImage: (id, file) => data(http.post(`/api/v1/products/${id}/image`, fileBody(file))),
   createProduct: (body) => data(http.post("/api/v1/products", productInput(body))),
   updateProduct: (id, body) => data(http.patch(`/api/v1/products/${id}`, productInput(body))),
   settlements: (storeId) => data(http.get(`/api/v1/stores/${storeId}/payout-setup`)),
@@ -286,11 +298,21 @@ export const api = {
 };
 
 const scripts = {};
-export const loadScript = (src) =>
+export const loadScript = (src, timeoutMs = 15000) =>
   (scripts[src] ||= new Promise((resolve, reject) => {
     const s = document.createElement("script");
     s.src = src; s.async = true;
-    s.onload = resolve;
-    s.onerror = () => { delete scripts[src]; reject(new Error(`Failed to load ${src}`)); };
+    const timer = window.setTimeout(() => {
+      delete scripts[src];
+      s.remove();
+      reject(new Error("Secure checkout took too long to load. Check your connection and try again."));
+    }, timeoutMs);
+    s.onload = () => { window.clearTimeout(timer); resolve(); };
+    s.onerror = () => {
+      window.clearTimeout(timer);
+      delete scripts[src];
+      s.remove();
+      reject(new Error("Secure checkout could not load. Check your connection and try again."));
+    };
     document.body.appendChild(s);
   }));

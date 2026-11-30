@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Store, Bike, Lock } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useShop } from "@/context/ShopContext";
 import { useAuth } from "@/context/AuthContext";
-import { api, errorMessage } from "@/lib/api";
+import { api, errorMessage, loadScript } from "@/lib/api";
 import { openRazorpay } from "@/lib/razorpay";
 import { inr } from "@/lib/normalize";
 import { Btn, Img, Stepper, EmptyState } from "@/components/Primitives";
@@ -64,6 +64,8 @@ export default function CartDrawer() {
   const { isAuthed, user } = useAuth();
   const [modes, setModes] = useState({});
   const [busy, setBusy] = useState(null);
+  const [quoteState, setQuoteState] = useState({ key: "", loading: false, error: null, quotes: [] });
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
   const nav = useNavigate();
   const modeOf = (g) => (g.deliveryEnabled ? modes[g.storeId] || "pickup" : "pickup");
   const orderInput = (g, paymentMethod, payment = {}) => ({
@@ -84,6 +86,27 @@ export default function CartDrawer() {
     items: g.lines.map(({ product, qty }) => ({ productId: product.id, quantity: qty })),
     ...payment,
   });
+  const quoteInputs = groups.map((group) => orderInput(group, "gateway"));
+  const quoteInputsRef = useRef(quoteInputs);
+  quoteInputsRef.current = quoteInputs;
+  const quoteKey = JSON.stringify({
+    inputs: quoteInputs.map(({ storeId, fulfillmentType, deliveryAddress, items }) => ({ storeId, fulfillmentType, deliveryAddress, items })),
+    location: location ? { lat: location.lat, lng: location.lng, address: location.address, pincode: location.pincode } : null,
+  });
+  useEffect(() => {
+    if (!isAuthed || !groups.length) {
+      setQuoteState({ key: quoteKey, loading: false, error: null, quotes: [] });
+      return undefined;
+    }
+    let active = true;
+    setQuoteState({ key: quoteKey, loading: true, error: null, quotes: [] });
+    Promise.all(quoteInputsRef.current.map((input) => api.previewOrder(input)))
+      .then((quotes) => { if (active) setQuoteState({ key: quoteKey, loading: false, error: null, quotes }); })
+      .catch((error) => { if (active) setQuoteState({ key: quoteKey, loading: false, error: errorMessage(error), quotes: [] }); });
+    return () => { active = false; };
+  }, [isAuthed, groups.length, quoteKey, quoteAttempt]);
+  const quotesReady = quoteState.key === quoteKey && !quoteState.loading && !quoteState.error && quoteState.quotes.length === groups.length;
+  const quotedTotal = quotesReady ? quoteState.quotes.reduce((sum, quote) => sum + Number(quote.grandTotal || 0), 0) : null;
 
   const guard = () => {
     if (!isAuthed) { setCartOpen(false); nav("/login"); return false; }
@@ -103,28 +126,37 @@ export default function CartDrawer() {
 
   const payRazorpay = async () => {
     if (!guard()) return;
-    setBusy("razorpay");
+    setBusy("loading");
     let placed = 0;
+    let paymentCapturedForCurrentGroup = false;
     try {
+      await loadScript("https://checkout.razorpay.com/v1/checkout.js");
       for (const group of groups) {
+        setBusy("preparing");
         const input = orderInput(group, "gateway");
         const quote = await api.previewOrder(input);
         const order = await api.createRazorpayOrder({ amount: quote.grandTotal, storeId: group.storeId, transferAmount: quote.storePayoutAmount });
+        setBusy("checkout");
         const payment = await openRazorpay(order, { user, description: `${group.storeName} order` });
-        const verified = await api.verifyStorePayment({ ...payment, storeId: group.storeId });
+        paymentCapturedForCurrentGroup = true;
+        setBusy("saving");
         await api.createOrder({
           ...input,
-          gatewayOrderId: verified.gatewayOrderId,
+          gatewayOrderId: payment.razorpay_order_id,
           gatewayPaymentId: payment.razorpay_payment_id,
           gatewaySignature: payment.razorpay_signature,
-          gatewayTransferId: verified.transferId,
-          gatewayTransferStatus: verified.transferStatus,
         });
+        paymentCapturedForCurrentGroup = false;
         placed += 1;
         removePurchasedGroup(group);
       }
       done(placed);
-    } catch (e) { fail(e, placed); }
+    } catch (e) {
+      fail(e, placed);
+      if (paymentCapturedForCurrentGroup) {
+        toast.error("Payment completed, but order confirmation is still pending. Check Orders before trying another payment.");
+      }
+    }
     setBusy(null);
   };
 
@@ -168,11 +200,25 @@ export default function CartDrawer() {
             </div>
             <div className="space-y-2.5 border-t border-slate-200 bg-white p-4">
               <p className="text-center text-[11px] text-slate-500">By placing an order, you agree to the <Link to="/terms" className="underline">Terms</Link> and <Link to="/refunds" className="underline">Refund Policy</Link>.</p>
+              {isAuthed && quotesReady && <div data-testid="checkout-fee-breakdown" className="space-y-1 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                {quoteState.quotes.map((quote, index) => <div key={groups[index].storeId} className="space-y-1 border-b border-slate-200 pb-2 last:border-0 last:pb-0">
+                  <p className="font-semibold text-slate-800">{groups[index].storeName}</p>
+                  <p className="flex justify-between"><span>Items</span><span>{inr(quote.subtotal)}</span></p>
+                  {Number(quote.productTaxTotal) > 0 && <p className="flex justify-between"><span>Tax</span><span>{inr(quote.productTaxTotal)}</span></p>}
+                  {Number(quote.deliveryFee) > 0 && <p className="flex justify-between"><span>Store-arranged delivery fee</span><span>{inr(quote.deliveryFee)}</span></p>}
+                  {Number(quote.convenienceFee) > 0 && <p className="flex justify-between"><span>Convenience fee</span><span>{inr(quote.convenienceFee)}</span></p>}
+                  {Number(quote.platformFee) > 0 && <p className="flex justify-between"><span>Platform fee</span><span>{inr(quote.platformFee)}</span></p>}
+                  {Number(quote.platformFeeTax) > 0 && <p className="flex justify-between"><span>Platform fee tax</span><span>{inr(quote.platformFeeTax)}</span></p>}
+                  <p className="flex justify-between font-semibold text-slate-900"><span>Store total</span><span>{inr(quote.grandTotal)}</span></p>
+                </div>)}
+              </div>}
+              {isAuthed && quoteState.key === quoteKey && quoteState.loading && <p role="status" className="text-center text-xs text-slate-500">Calculating your secure checkout total…</p>}
+              {isAuthed && quoteState.key === quoteKey && quoteState.error && <div role="alert" className="flex items-center justify-between gap-2 text-xs text-red-600"><span>{quoteState.error}</span><button type="button" className="font-semibold underline" onClick={() => setQuoteAttempt((n) => n + 1)}>Retry</button></div>}
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500">Total</span>
-                <span data-testid="cart-total" className="text-lg font-semibold tabular-nums text-slate-900">{inr(total)}</span>
+                <span className="text-slate-500">{isAuthed && quotesReady ? "Amount due" : "Items subtotal"}</span>
+                <span data-testid="cart-total" className="text-lg font-semibold tabular-nums text-slate-900">{inr(isAuthed && quotesReady ? quotedTotal : total)}</span>
               </div>
-              <Btn data-testid="pay-razorpay-btn" disabled={!!busy} onClick={payRazorpay} className="w-full">{busy === "razorpay" ? "Opening Razorpay…" : `Pay ${inr(total)} with Razorpay`}</Btn>
+              <Btn data-testid="pay-razorpay-btn" disabled={!!busy || (isAuthed && !quotesReady)} onClick={payRazorpay} className="w-full">{busy === "loading" ? "Loading secure checkout…" : busy === "preparing" ? "Preparing order…" : busy === "checkout" ? "Opening secure checkout…" : busy === "saving" ? "Confirming your order…" : `Pay ${inr(isAuthed && quotesReady ? quotedTotal : total)} with Razorpay`}</Btn>
               <Btn data-testid="pay-wallet-btn" variant="secondary" disabled={!!busy} onClick={payWallet} className="w-full">
                 {busy === "wallet" ? "Placing order…" : <>Pay with Wallet{isAuthed && wallet !== null && <span className="font-normal text-slate-500">· {inr(wallet)}</span>}</>}
               </Btn>

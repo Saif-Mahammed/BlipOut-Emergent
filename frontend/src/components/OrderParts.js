@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Star, Check, Sparkles, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { api, errorMessage } from "@/lib/api";
 import { Btn } from "@/components/Primitives";
 
-const STEP_OF = { pending: 0, placed: 0, new: 0, confirmed: 1, preparing: 2, ready_for_pickup: 2, store_handoff: 3 };
+const STEP_OF = { pending: 0, placed: 0, new: 0, confirmed: 1, preparing: 2, ready_for_pickup: 2, store_handoff: 3, out_for_delivery: 3, delivered: 3 };
 const SUBTEXT = {
   confirmed: "The store has your order",
   preparing: "The store is packing your items",
@@ -23,18 +23,18 @@ export const Tracker = ({ order }) => {
     </div>
   );
   const pickup = order.fulfillment === "pickup";
-  const idx = STEP_OF[order.status] ?? 0;
+  const idx = order.status === "ready_for_pickup" && pickup ? 3 : STEP_OF[order.status] ?? 0;
   const steps = [
     ["placed", "Order Placed"],
     ["accepted", "Accepted by Store"],
     ["progress", pickup ? "Preparing / Ready for Pickup" : "Preparing"],
-    ["completed", "Handed off by Store"],
+    ["completed", order.status === "delivered" ? (pickup ? "Picked up" : "Delivered by Store") : (pickup ? "Ready for Pickup" : "Store Delivery")],
   ];
   return (
     <ol data-testid="order-tracker" className="relative">
       {steps.map(([k, label], i) => {
-        const done = i < idx || (i === idx && i === 3);
-        const current = i === idx && i !== 3;
+        const done = i < idx || (order.status === "delivered" && i === 3);
+        const current = i === idx && order.status !== "delivered";
         const sub = current ? SUBTEXT[order.status] : null;
         return (
           <li key={k} data-testid={`tracker-step-${k}`} className="relative flex gap-3.5 pb-6 last:pb-0">
@@ -94,7 +94,7 @@ export const AiOrderStatus = ({ order, onChanged }) => {
   const [busy, setBusy] = useState(false);
   const cancellable = ["pending", "placed", "new", "confirmed"].includes(order.status);
   const cancel = async () => {
-    if (!window.confirm("Cancel this order? Blip AI will refund you automatically.")) return;
+    if (!window.confirm("Cancel this order? Any refund will depend on the order's eligibility and will be shown after cancellation.")) return;
     setBusy(true);
     try { const d = await api.cancelOrder(order.id, { reason: "Cancelled by customer", by: "customer" }); toast.success(d?.refund?.amount ? `Cancelled · ₹${d.refund.amount} refund started` : "Order cancelled"); onChanged?.(); }
     catch (e) { toast.error(errorMessage(e)); }
@@ -115,6 +115,78 @@ export const AiOrderStatus = ({ order, onChanged }) => {
         </div>
       )}
     </>
+  );
+};
+
+const RETURN_REASONS = ["Damaged item", "Wrong item", "Missing item", "Quality issue", "Other"];
+
+export const ReturnRequest = ({ order }) => {
+  const [request, setRequest] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState(RETURN_REASONS[0]);
+  const [details, setDetails] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  useEffect(() => {
+    if (order.status !== "delivered") return undefined;
+    let active = true;
+    api.returnRequest(order.id)
+      .then((result) => { if (active) { setRequest(result); setLoadError(null); } })
+      .catch((error) => { if (active) setLoadError(errorMessage(error)); });
+    return () => { active = false; };
+  }, [order.id, order.status]);
+  if (order.status !== "delivered") return null;
+  const submit = async () => {
+    setBusy(true);
+    setSubmitError(null);
+    try {
+      const result = await api.createReturnRequest(order.id, { reason, details: details.trim() });
+      setRequest(result);
+      setOpen(false);
+      toast.success("Return request sent for review");
+    } catch (error) {
+      setSubmitError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const status = String(request?.status || "").toLowerCase();
+  const statusCopy = status === "approved"
+    ? "Approved. The refund has been initiated; your payment provider or bank may take time to post it."
+    : status === "rejected"
+      ? request.admin_note || "This return request was declined after review."
+      : status === "pending"
+        ? "Your return request is awaiting review. Approval is required before a refund is issued."
+        : null;
+  return (
+    <div data-testid="return-request" className="space-y-2">
+      {loadError && <p role="alert" className="text-xs text-red-600">Could not load return status: {loadError}</p>}
+      {statusCopy && <div data-testid="return-request-status" className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700"><span className="font-semibold capitalize">Return {status}.</span> {statusCopy}</div>}
+      {!request && !loadError && <Btn data-testid="request-return-btn" variant="secondary" onClick={() => setOpen(true)} className="w-full">Request a return</Btn>}
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent data-testid="return-request-drawer" side="bottom" className="mx-auto max-w-lg rounded-t-2xl border-slate-200">
+          <SheetHeader className="text-left">
+            <SheetTitle className="text-lg font-semibold tracking-tight">Request a return</SheetTitle>
+            <SheetDescription>Order #{order.code}. Requests are reviewed before any refund is issued.</SheetDescription>
+          </SheetHeader>
+          <div className="mt-4 space-y-4">
+            <label className="block space-y-1.5 text-sm font-medium text-slate-700" htmlFor={`return-reason-${order.id}`}>
+              <span>Reason</span>
+              <select id={`return-reason-${order.id}`} data-testid="return-reason" value={reason} onChange={(event) => setReason(event.target.value)} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
+                {RETURN_REASONS.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label className="block space-y-1.5 text-sm font-medium text-slate-700" htmlFor={`return-details-${order.id}`}>
+              <span>Details (optional)</span>
+              <textarea id={`return-details-${order.id}`} data-testid="return-details" value={details} onChange={(event) => setDetails(event.target.value)} rows={3} maxLength={1000} placeholder="Add details that help the store and support team review your request" className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-normal outline-none focus:border-slate-400 focus:bg-white" />
+            </label>
+            {submitError && <p role="alert" className="text-sm text-red-600">{submitError}</p>}
+            <Btn data-testid="submit-return-request-btn" disabled={busy} onClick={submit} className="w-full">{busy ? "Sending request…" : "Send return request"}</Btn>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
   );
 };
 

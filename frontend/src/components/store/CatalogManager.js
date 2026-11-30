@@ -18,18 +18,22 @@ const Row = ({ p, onPatch }) => {
   const dirty = price !== String(p.price ?? "") || mrp !== (p.mrp == null ? "" : String(p.mrp));
   const save = () => onPatch(p, { price: Number(price), mrp: mrp === "" ? null : Number(mrp) });
   return (
-    <li data-testid={`catalog-row-${p.id}`} className="grid grid-cols-[48px_1fr_auto] items-center gap-3 p-4 sm:grid-cols-[48px_1fr_110px_110px_auto_auto]">
-      <Img src={p.image} name={p.name} className="h-12 w-12 rounded-xl" />
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-slate-900">{p.name}</p>
-        <p className="truncate text-xs text-slate-500">{[p.unit, p.category].filter(Boolean).join(" · ") || "—"}</p>
+    <li data-testid={`catalog-row-${p.id}`} className="grid gap-3 p-4 sm:grid-cols-[48px_minmax(0,1fr)_110px_110px_auto] sm:items-center">
+      <Img src={p.image} name={p.name} className="hidden h-12 w-12 rounded-xl sm:block" />
+      <div className="flex min-w-0 items-center gap-3 sm:block">
+        <Img src={p.image} name={p.name} className="h-12 w-12 shrink-0 rounded-xl sm:hidden" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-slate-900">{p.name}</p>
+          <p className="mt-0.5 truncate text-xs text-slate-500">{[p.unit, p.category].filter(Boolean).join(" · ") || "Product"}</p>
+        </div>
+        <label className="flex shrink-0 items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 sm:contents">
+          <span className={`text-xs font-medium sm:hidden ${p.inStock ? "text-violet-700" : "text-slate-500"}`}>{p.inStock ? "In stock" : "Out"}</span>
+          <Switch data-testid={`stock-toggle-${p.id}`} aria-label={`${p.inStock ? "Mark" : "Put"} ${p.name} ${p.inStock ? "out of stock" : "in stock"}`} checked={p.inStock} onCheckedChange={(v) => onPatch(p, { stockQty: v ? Math.max(1, p.stockQty) : 0 })} className="data-[state=checked]:bg-violet-600 sm:order-last" />
+        </label>
       </div>
-      <Switch data-testid={`stock-toggle-${p.id}`} aria-label={`${p.inStock ? "Mark" : "Put"} ${p.name} ${p.inStock ? "out of stock" : "in stock"}`} checked={p.inStock} onCheckedChange={(v) => onPatch(p, { stockQty: v ? Math.max(1, p.stockQty) : 0 })} className="data-[state=checked]:bg-slate-900 sm:order-last" />
-      <div className="col-span-3 grid grid-cols-2 gap-2 sm:col-span-2 sm:contents">
-        <input data-testid={`price-input-${p.id}`} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} onKeyDown={(e) => e.key === "Enter" && dirty && save()} placeholder="Price ₹" className={inputCls} />
-        <input data-testid={`mrp-input-${p.id}`} inputMode="decimal" value={mrp} onChange={(e) => setMrp(e.target.value)} onKeyDown={(e) => e.key === "Enter" && dirty && save()} placeholder="MRP ₹" className={inputCls} />
-      </div>
-      <Btn data-testid={`price-save-${p.id}`} disabled={!dirty || !price} onClick={save} className={`col-span-3 h-10 sm:col-span-1 ${dirty ? "" : "sm:invisible"}`}>Save</Btn>
+      <label className="min-w-0"><span className="mb-1 block text-[11px] font-medium text-slate-500">Price (₹)</span><input aria-label={`${p.name} price in rupees`} data-testid={`price-input-${p.id}`} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} onKeyDown={(e) => e.key === "Enter" && dirty && save()} placeholder="Price" className={inputCls} /></label>
+      <label className="min-w-0"><span className="mb-1 block text-[11px] font-medium text-slate-500">MRP (₹)</span><input aria-label={`${p.name} MRP in rupees`} data-testid={`mrp-input-${p.id}`} inputMode="decimal" value={mrp} onChange={(e) => setMrp(e.target.value)} onKeyDown={(e) => e.key === "Enter" && dirty && save()} placeholder="Optional" className={inputCls} /></label>
+      <Btn data-testid={`price-save-${p.id}`} disabled={!dirty || !Number.isFinite(Number(price)) || Number(price) <= 0} onClick={save} className={`h-11 w-full sm:w-auto ${dirty ? "" : "sm:invisible"}`}>Save changes</Btn>
     </li>
   );
 };
@@ -55,18 +59,18 @@ const AddProduct = ({ storeId, open, onOpenChange, onCreated }) => {
           <DialogTitle className="text-lg font-semibold tracking-tight">Add product</DialogTitle>
           <DialogDescription>It goes live in your store right away.</DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
-          <input data-testid="new-product-name" value={f.name} onChange={set("name")} placeholder="Product name" className={`${inputCls} col-span-2`} />
-          <input data-testid="new-product-price" inputMode="decimal" value={f.price} onChange={set("price")} placeholder="Price ₹" className={inputCls} />
-          <input data-testid="new-product-mrp" inputMode="decimal" value={f.mrp} onChange={set("mrp")} placeholder="MRP ₹ (optional)" className={inputCls} />
-          <input data-testid="new-product-unit" value={f.unit} onChange={set("unit")} placeholder="Unit, e.g. 500 g" className={inputCls} />
-          <input data-testid="new-product-category" value={f.category} onChange={set("category")} placeholder="Category" className={inputCls} />
-          <input data-testid="new-product-image" value={f.image_url} onChange={set("image_url")} placeholder="Image URL (optional)" className={`${inputCls} col-span-2`} />
-          <label className="col-span-2 flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <input aria-label="Product name" data-testid="new-product-name" value={f.name} onChange={set("name")} placeholder="Product name" className={`${inputCls} sm:col-span-2`} />
+          <input aria-label="Price in rupees" data-testid="new-product-price" inputMode="decimal" value={f.price} onChange={set("price")} placeholder="Price ₹" className={inputCls} />
+          <input aria-label="Maximum retail price in rupees, optional" data-testid="new-product-mrp" inputMode="decimal" value={f.mrp} onChange={set("mrp")} placeholder="MRP ₹ (optional)" className={inputCls} />
+          <input aria-label="Product unit, optional" data-testid="new-product-unit" value={f.unit} onChange={set("unit")} placeholder="Unit, e.g. 500 g" className={inputCls} />
+          <input aria-label="Product category, optional" data-testid="new-product-category" value={f.category} onChange={set("category")} placeholder="Category" className={inputCls} />
+          <input aria-label="Product image URL, optional" data-testid="new-product-image" value={f.image_url} onChange={set("image_url")} placeholder="Image URL (optional)" className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-slate-400 focus:bg-white sm:col-span-2" />
+          <label className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 sm:col-span-2">
             In stock <Switch data-testid="new-product-stock" checked={f.in_stock} onCheckedChange={(v) => setF((s) => ({ ...s, in_stock: v }))} className="data-[state=checked]:bg-slate-900" />
           </label>
         </div>
-        <Btn data-testid="new-product-submit" disabled={busy || !f.name.trim() || !f.price} onClick={submit} className="w-full">{busy ? "Adding…" : "Add product"}</Btn>
+        <Btn data-testid="new-product-submit" disabled={busy || !f.name.trim() || !Number.isFinite(Number(f.price)) || Number(f.price) <= 0} onClick={submit} className="h-11 w-full">{busy ? "Adding…" : "Add product"}</Btn>
       </DialogContent>
     </Dialog>
   );

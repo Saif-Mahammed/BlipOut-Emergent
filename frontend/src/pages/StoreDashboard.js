@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { Bike, RefreshCw, Store } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/context/AuthContext";
 import { api, asList, errorMessage } from "@/lib/api";
 import { toStore, toOrder, inr, isToday } from "@/lib/normalize";
 import useLoad from "@/lib/useLoad";
-import { Shell, Kpi, Toggle, SubTabs, ListSkeleton } from "@/components/Dash";
+import { Shell, Kpi, SubTabs, ListSkeleton } from "@/components/Dash";
 import { EmptyState, ErrorState } from "@/components/Primitives";
-import { FulfillmentBadge, VendorBadge } from "@/components/Cards";
+import { VendorBadge } from "@/components/Cards";
 import ThelaPin from "@/components/store/ThelaPin";
 import OrderQueue from "@/components/store/OrderQueue";
 import CatalogManager from "@/components/store/CatalogManager";
@@ -24,13 +26,16 @@ export default function StoreDashboard() {
   const orders = useLoad(() => api.storeOrders(storeId).then((d) => asList(d, "orders").map(toOrder)), [storeId], !!storeId, 20000);
   const [tab, setTab] = useState("orders");
   const [subscriptionBusy, setSubscriptionBusy] = useState(false);
+  const [storeSettingsBusy, setStoreSettingsBusy] = useState(false);
 
   const s = store.data;
   const patchStore = async (body) => {
     const prev = s;
+    setStoreSettingsBusy(true);
     store.setData((x) => ({ ...x, ...(body.is_open !== undefined && { isOpen: body.is_open }), ...(body.delivery_enabled !== undefined && { deliveryEnabled: body.delivery_enabled }) }));
     try { await api.updateStore(storeId, body); toast.success("Store updated"); }
     catch (e) { store.setData(prev); toast.error(errorMessage(e)); }
+    finally { setStoreSettingsBusy(false); }
   };
 
   const subscribeDiscovery = async () => {
@@ -53,15 +58,10 @@ export default function StoreDashboard() {
   const today = list.filter((o) => isToday(o.createdAt));
   const gross = today.filter((o) => o.status !== "cancelled").reduce((a, o) => a + o.total, 0);
   const active = list.filter((o) => !FINAL.includes(o.status)).length;
+  const needsAction = list.filter((o) => ["pending", "placed", "new"].includes(o.status)).length;
 
   return (
-    <Shell testid="page-store" title={s?.name || "Store dashboard"} subtitle={s ? <span className="flex flex-wrap gap-1.5"><VendorBadge type={s.vendorType} testid="store-vendor-badge" /><FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid="store-mode-badge" /></span> : "Manage orders, catalog and payouts."}
-      actions={s && (
-        <div className="flex flex-wrap gap-2">
-          <Toggle testid="store-open-switch" label={s.isOpen ? "Listing visible" : "Listing hidden"} checked={s.isOpen} onChange={(v) => patchStore({ is_open: v })} />
-          <Toggle testid="store-delivery-switch" label="Store-arranged delivery" checked={s.deliveryEnabled} onChange={(v) => patchStore({ delivery_enabled: v })} />
-        </div>
-      )}>
+    <Shell testid="page-store" title={s?.name || "Store dashboard"} subtitle={s ? <span className="flex flex-wrap gap-1.5"><VendorBadge type={s.vendorType} testid="store-vendor-badge" /></span> : "Manage orders, catalog and payouts."}>
       {!storeId ? (
         <div className="mt-8">
           {authLoading ? <ListSkeleton rows={2} />
@@ -72,17 +72,31 @@ export default function StoreDashboard() {
         <>
           {store.error && <div className="mt-6"><ErrorState testid="store-error" message={store.error} onRetry={store.reload} /></div>}
           {s?.vendorType === "thela" && <ThelaPin storeId={storeId} store={s} onPinned={(lat, lng) => store.setData((x) => ({ ...x, lat, lng, locationUpdatedAt: new Date().toISOString() }))} />}
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="mt-5 grid gap-3 md:grid-cols-2">
+            <label className="flex min-h-[92px] items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50/70 p-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-violet-700"><Store className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900">Store listing</span><span className="mt-0.5 block text-xs leading-5 text-slate-600">{s?.isOpen ? "Visible to nearby customers" : "Hidden from customers"}</span></span>
+              <Switch data-testid="store-open-switch" checked={!!s?.isOpen} onCheckedChange={(v) => patchStore({ is_open: v })} disabled={storeSettingsBusy} className="data-[state=checked]:bg-violet-600" />
+            </label>
+            <label className="flex min-h-[92px] items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-50 text-slate-600"><Bike className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900">Store-arranged delivery</span><span className="mt-0.5 block text-xs leading-5 text-slate-600">Optional; delivery is handled directly by your store.</span></span>
+              <Switch data-testid="store-delivery-switch" checked={!!s?.deliveryEnabled} onCheckedChange={(v) => patchStore({ delivery_enabled: v })} disabled={storeSettingsBusy} className="data-[state=checked]:bg-violet-600" />
+            </label>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Kpi testid="kpi-today-orders" label="Today's Orders" value={orders.data ? today.length : null} loading={orders.loading} />
-            <Kpi testid="kpi-gross-sales" label="Gross Sales" value={orders.data ? inr(gross) : null} loading={orders.loading} hint="Today" />
+            <Kpi testid="kpi-needs-action" label="Needs your attention" value={orders.data ? needsAction : null} loading={orders.loading} />
             <Kpi testid="kpi-active-orders" label="Active Orders" value={orders.data ? active : null} loading={orders.loading} />
+            <Kpi testid="kpi-gross-sales" label="Today's sales" value={orders.data ? inr(gross) : null} loading={orders.loading} hint="Excludes cancelled orders" />
           </div>
           {s?.listing_tier !== "PRO_DISCOVERY" && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
             <div><p className="text-sm font-semibold text-slate-900">Get discovered nearby</p><p className="mt-0.5 text-xs text-slate-600">Pro Discovery boosts your listing within nearby distance bands.</p></div>
             <button type="button" disabled={subscriptionBusy} onClick={subscribeDiscovery} className="h-10 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-60">{subscriptionBusy ? "Opening checkout…" : "Activate Pro Discovery"}</button>
           </div>}
-          <div className="mt-8 space-y-4">
-            <SubTabs prefix="store-tab" value={tab} onChange={setTab} tabs={[["orders", "Order Queue"], ["storefront", s?.vendorType === "thela" ? "Daily Menu & Photo" : "Storefront & Specials"], ["catalog", "Catalog"], ["settlements", "Settlements & Returns"]]} />
+          <div className="mt-7 space-y-4">
+            <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-semibold tracking-tight text-slate-900">Manage your store</h2><p className="mt-0.5 text-xs text-slate-500">Orders refresh automatically every 20 seconds.</p></div>{tab === "orders" && <button type="button" onClick={orders.reload} aria-label="Refresh orders" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700"><RefreshCw className="h-4 w-4" /></button>}</div>
+            <SubTabs prefix="store-tab" value={tab} onChange={setTab} tabs={[["orders", "Orders", needsAction], ["storefront", "Store info"], ["catalog", "Products"], ["settlements", "Payouts & returns"]]} />
             {tab === "orders" && <OrderQueue orders={orders} />}
             {tab === "storefront" && s && (
               <div className="grid gap-4 lg:grid-cols-2">
