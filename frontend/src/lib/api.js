@@ -69,6 +69,9 @@ const ownStores = () => data(http.get("/stores/mine"));
 
 export const api = {
   verifyWidgetOtp: (accessToken) => data(http.post("/auth/verify-widget-otp", { accessToken })),
+  acceptTnc: (body, token) => data(http.post("/auth/tnc/accept", body, token
+    ? { headers: { Authorization: `Bearer ${token}` } }
+    : undefined)),
   session: () => data(http.get("/profile/bootstrap")),
   stores: publicStores,
   store: async (id) => {

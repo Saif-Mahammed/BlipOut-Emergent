@@ -8,6 +8,7 @@ import { api, errorMessage, loadScript, TOKEN_KEY } from "@/lib/api";
 import { pickToken, pickUser } from "@/lib/normalize";
 import { Btn } from "@/components/Primitives";
 import ResponsiveSheet from "@/components/ResponsiveSheet";
+import { LEGAL_ACCEPTANCE_KEY, LEGAL_ACCEPTANCE_VERSION } from "@/components/LegalConsentGate";
 
 const WIDGET_ID = process.env.REACT_APP_MSG91_WIDGET_ID || "366b43706875353736303534";
 const TOKEN_AUTH = process.env.REACT_APP_MSG91_TOKEN_AUTH || "512722TRkQQ8tdUhC6b0c4ef2P1";
@@ -212,6 +213,11 @@ export default function Login() {
         const token = pickToken(res);
         if (!token) throw new Error("No session returned");
         const user = pickUser(res);
+        const acceptedVersion = localStorage.getItem(LEGAL_ACCEPTANCE_KEY);
+        if (acceptedVersion !== LEGAL_ACCEPTANCE_VERSION) {
+          throw new Error("Please accept the Terms and Conditions and Privacy Policy before signing in.");
+        }
+        await api.acceptTnc({ role: user?.role || "customer", version: acceptedVersion }, token);
         const isNew = res?.is_new_user ?? res?.isNewUser ?? res?.new_user ?? !user?.name;
         signIn(token, user);
         if (isNew || signup) { pending.current = user; setStep("role"); setBusy(false); return; }
@@ -225,6 +231,19 @@ export default function Login() {
   };
 
   const finishProfile = async ({ name, storeName, storeEmail, addressLine1, locality, city, state, pincode, spot }) => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const acceptedVersion = localStorage.getItem(LEGAL_ACCEPTANCE_KEY);
+    if (!token || acceptedVersion !== LEGAL_ACCEPTANCE_VERSION) {
+      toast.error("Please accept the Terms and Conditions and Privacy Policy before continuing.");
+      return;
+    }
+    const acceptedRole = role === "shop" ? "store_owner" : role === "thela" ? "thela_vendor" : "customer";
+    try {
+      await api.acceptTnc({ role: acceptedRole, version: acceptedVersion }, token);
+    } catch (error) {
+      toast.error(error.response ? errorMessage(error) : error.message);
+      return;
+    }
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, role }));
     if (role === "customer") {
       setBusy(true);

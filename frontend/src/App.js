@@ -21,6 +21,8 @@ import Account from "@/pages/Account";
 import Community from "@/pages/Community";
 import StoreDashboard from "@/pages/StoreDashboard";
 import AdminConsole from "@/pages/AdminConsole";
+import LegalConsentGate from "@/components/LegalConsentGate";
+import { PrivacyPolicy, TermsAndConditions } from "@/pages/LegalPages";
 
 const ScrollTop = () => {
   const { pathname } = useLocation();
@@ -36,10 +38,9 @@ const RoleRoute = ({ allow, children }) => {
   return allow.includes(role) ? children : <Navigate to="/" replace />;
 };
 
-function App() {
+function MainApp() {
   useTranslateWidget();
   return (
-    <BrowserRouter>
       <AuthProvider>
         <ShopProvider>
           <ScrollTop />
@@ -70,6 +71,17 @@ function App() {
           </div>
         </ShopProvider>
       </AuthProvider>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsAndConditions />} />
+        <Route path="*" element={<LegalConsentGate><MainApp /></LegalConsentGate>} />
+      </Routes>
     </BrowserRouter>
   );
 }

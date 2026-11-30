@@ -198,6 +198,8 @@ export default function Landing() {
             <Link to="/shop" className="hover:text-slate-900">Explore stores</Link>
             <Link to="/login" className="hover:text-slate-900">Sign in</Link>
             <Link to="/login?mode=signup" className="hover:text-slate-900">Sign up</Link>
+            <Link to="/terms" className="hover:text-slate-900">Terms</Link>
+            <Link to="/privacy" className="hover:text-slate-900">Privacy</Link>
           </div>
           <p className="text-xs text-slate-500">© {new Date().getFullYear()} BlipOut · blipout.com</p>
         </div>
