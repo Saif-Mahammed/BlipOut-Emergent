@@ -39,8 +39,11 @@ const productInput = (body = {}) => ({
   ...body,
   storeId: body.storeId || body.store_id,
   stockQty: Number(body.stockQty ?? body.stock_qty ?? body.stock ?? 0),
-  imageUrl: body.imageUrl || body.image_url,
-  comparePrice: body.comparePrice ?? body.mrp,
+  imageUrl: String(body.imageUrl || body.image_url || "").trim() || undefined,
+  comparePrice: (body.comparePrice ?? body.mrp) == null || (body.comparePrice ?? body.mrp) === ""
+    ? undefined
+    : Number(body.comparePrice ?? body.mrp),
+  unit: String(body.unit || "").trim() || "unit",
   isActive: body.isActive ?? body.is_active,
 });
 const storeInput = (body = {}) => {
