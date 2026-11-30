@@ -1,6 +1,7 @@
 import axios from "axios";
 
-export const API_BASE = (process.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_API_BASE_URL || "https://api.blipout.tech").replace(/\/$/, "");
+const configuredApiBase = process.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_API_BASE_URL;
+export const API_BASE = (configuredApiBase || (typeof window !== "undefined" ? window.location.origin : "https://api.blipout.tech")).replace(/\/$/, "");
 export const TOKEN_KEY = "blipout_token";
 
 export function reportFrontendError({ message, stack = "", source = "frontend", severity = "high" }) {
