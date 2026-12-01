@@ -14,7 +14,7 @@ import { toast } from "sonner";
 export const Logo = () => {
   const { role } = useAuth();
   return (
-    <Link to={role === "store_owner" ? "/store" : "/shop"} data-testid="logo-link" className="notranslate flex shrink-0 items-center gap-2">
+    <Link to={["store_owner", "thela_vendor"].includes(role) ? "/store" : "/shop"} data-testid="logo-link" className="notranslate flex shrink-0 items-center gap-2">
       <img src="/blipout-twa-192.png" alt="" className="h-8 w-8 rounded-lg object-cover" />
       <span className="hidden font-display text-lg font-semibold tracking-tight text-slate-900 sm:inline">BlipOut</span>
     </Link>
@@ -55,7 +55,7 @@ const AccountMenu = () => {
   return (
     <>
     <DropdownMenu>
-      <DropdownMenuTrigger data-testid="account-menu-trigger" className={`${role === "store_owner" ? "inline-flex" : "hidden md:inline-flex"} h-10 max-w-[190px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:border-slate-300`}>
+      <DropdownMenuTrigger data-testid="account-menu-trigger" className={`${["store_owner", "thela_vendor"].includes(role) ? "inline-flex" : "hidden md:inline-flex"} h-10 max-w-[190px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:border-slate-300`}>
         <span className="grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-[10px] font-semibold text-white">{String(label)[0]?.toUpperCase()}</span>
         <span className="truncate">{label}</span>
         <ChevronDown className="h-3.5 w-3.5" />
@@ -63,11 +63,11 @@ const AccountMenu = () => {
       <DropdownMenuContent align="end" className="w-52 rounded-xl">
         <DropdownMenuLabel className="truncate text-xs font-normal text-slate-500">{label}</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {role !== "store_owner" && <DropdownMenuItem data-testid="menu-orders" onClick={() => nav("/orders")}>Orders</DropdownMenuItem>}
-        {(role === "store_owner" || role === "admin") && <DropdownMenuItem data-testid="menu-store-console" onClick={() => nav("/store")}>Store Console</DropdownMenuItem>}
+        {!(["store_owner", "thela_vendor"].includes(role)) && <DropdownMenuItem data-testid="menu-orders" onClick={() => nav("/orders")}>Orders</DropdownMenuItem>}
+        {(["store_owner", "thela_vendor", "admin"].includes(role)) && <DropdownMenuItem data-testid="menu-store-console" onClick={() => nav("/store")}>Store Console</DropdownMenuItem>}
         {role === "admin" && <DropdownMenuItem data-testid="menu-admin" onClick={() => nav("/admin")}>Admin</DropdownMenuItem>}
         <DropdownMenuItem data-testid="menu-edit-name" onClick={() => { setNameDraft(user?.name || ""); setNameOpen(true); }}>Edit name</DropdownMenuItem>
-        {role !== "store_owner" && <DropdownMenuItem data-testid="menu-account" onClick={() => nav("/account")}>Account</DropdownMenuItem>}
+        {!(["store_owner", "thela_vendor"].includes(role)) && <DropdownMenuItem data-testid="menu-account" onClick={() => nav("/account")}>Account</DropdownMenuItem>}
         <DropdownMenuItem data-testid="menu-signout" onClick={() => { signOut(); nav("/"); }} className="text-rose-600">Sign out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -90,7 +90,7 @@ const AccountMenu = () => {
 export default function TopBar() {
   const { location, setLocationOpen, search, setSearch, count, total, setCartOpen, wallet, setTopupOpen } = useShop();
   const { isAuthed, role } = useAuth();
-  const isStoreOwner = role === "store_owner";
+  const isStoreOwner = ["store_owner", "thela_vendor"].includes(role);
   const nav = useNavigate();
   return (
     <header data-testid="top-bar" className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-xl">

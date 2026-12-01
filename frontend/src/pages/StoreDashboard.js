@@ -9,7 +9,7 @@ import useLoad from "@/lib/useLoad";
 import { Shell, Kpi, SubTabs, ListSkeleton } from "@/components/Dash";
 import { EmptyState, ErrorState } from "@/components/Primitives";
 import { VendorBadge } from "@/components/Cards";
-import ThelaPin from "@/components/store/ThelaPin";
+import AccountDeletionZone from "@/components/AccountDeletionZone";
 import OrderQueue from "@/components/store/OrderQueue";
 import CatalogManager from "@/components/store/CatalogManager";
 import Settlements from "@/components/store/Settlements";
@@ -71,7 +71,6 @@ export default function StoreDashboard() {
       ) : (
         <>
           {store.error && <div className="mt-6"><ErrorState testid="store-error" message={store.error} onRetry={store.reload} /></div>}
-          {s?.vendorType === "thela" && <ThelaPin storeId={storeId} store={s} onPinned={(lat, lng) => store.setData((x) => ({ ...x, lat, lng, locationUpdatedAt: new Date().toISOString() }))} />}
           <div className="mt-5 grid gap-3 md:grid-cols-2">
             <label className="flex min-h-[92px] items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50/70 p-4">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-violet-700"><Store className="h-5 w-5" /></span>
@@ -109,6 +108,7 @@ export default function StoreDashboard() {
           </div>
         </>
       )}
+      {user?.role === "store_owner" && <AccountDeletionZone accountLabel="Store account" />}
     </Shell>
   );
 }

@@ -6,25 +6,28 @@ import { SpecialsStrip } from "@/components/Specials";
 
 const GoogleMap = ({ center, stores, onPick }) => {
   const el = useRef(null);
+  const [error, setError] = useState("");
   useEffect(() => {
-    let markers = [];
+    let active = true;
+    const mapObjects = [];
     loadMaps().then((g) => {
-      if (!el.current) return;
+      if (!active || !el.current) return;
       const map = new g.maps.Map(el.current, { center, zoom: 13, disableDefaultUI: true, zoomControl: true, clickableIcons: false,
         styles: [{ stylers: [{ saturation: -60 }] }, { featureType: "poi", stylers: [{ visibility: "off" }] }] });
-      new g.maps.Circle({ map, center, radius: 10000, strokeColor: "#1C1915", strokeOpacity: 0.3, strokeWeight: 1, fillColor: "#F09A2A", fillOpacity: 0.05 });
-      new g.maps.Marker({ map, position: center, icon: { path: g.maps.SymbolPath.CIRCLE, scale: 7, fillColor: "#1C1915", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
-      markers = stores.filter((s) => s.lat != null).map((s) => {
+      mapObjects.push(new g.maps.Circle({ map, center, radius: 10000, strokeColor: "#1C1915", strokeOpacity: 0.3, strokeWeight: 1, fillColor: "#F09A2A", fillOpacity: 0.05 }));
+      mapObjects.push(new g.maps.Marker({ map, position: center, icon: { path: g.maps.SymbolPath.CIRCLE, scale: 7, fillColor: "#1C1915", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } }));
+      stores.filter((s) => s.lat != null && s.lng != null).forEach((s) => {
         const m = new g.maps.Marker({ map, position: { lat: s.lat, lng: s.lng }, title: s.name,
           icon: { path: g.maps.SymbolPath.CIRCLE, scale: 11, fillColor: s.vendorType === "thela" ? "#F09A2A" : "#1C1915", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
         m.addListener("click", () => onPick(s));
-        if (s.route?.length > 1) markers.push(new g.maps.Polyline({ map, path: [...s.route, { lat: s.lat, lng: s.lng }], strokeColor: "#F09A2A", strokeOpacity: 0.85, strokeWeight: 3, icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3 }, offset: "0", repeat: "12px" }] }));
-        return m;
+        mapObjects.push(m);
+        if (s.route?.length > 1) mapObjects.push(new g.maps.Polyline({ map, path: [...s.route, { lat: s.lat, lng: s.lng }], strokeColor: "#F09A2A", strokeOpacity: 0.85, strokeWeight: 3, icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3 }, offset: "0", repeat: "12px" }] }));
       });
-    });
-    return () => markers.forEach((m) => m.setMap(null));
+      setError("");
+    }).catch((cause) => { if (active) setError(cause.message || "Google Maps could not load."); });
+    return () => { active = false; mapObjects.forEach((object) => object.setMap(null)); };
   }, [center, stores, onPick]);
-  return <div ref={el} className="h-full w-full" />;
+  return <><div ref={el} className="h-full w-full" />{error && <div role="alert" className="absolute inset-x-3 top-3 rounded-xl border border-rose-200 bg-white/95 px-3 py-2 text-xs leading-5 text-rose-700 shadow-card">{error}</div>}</>;
 };
 
 const Radar = ({ center, stores, onPick, picked }) => {
@@ -65,7 +68,7 @@ export default function StoreMap({ center, stores, onBrowse }) {
   return (
     <div data-testid="store-map" className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
       <div className="h-[420px] sm:h-[480px]">
-        {MAPS_KEY ? <GoogleMap center={center} stores={stores} onPick={setPicked} /> : <Radar center={center} stores={stores} onPick={setPicked} picked={picked} />}
+        {MAPS_KEY ? <GoogleMap center={center} stores={stores} onPick={setPicked} /> : <><Radar center={center} stores={stores} onPick={setPicked} picked={picked} /><p role="alert" className="absolute inset-x-3 top-3 rounded-xl border border-amber-200 bg-white/95 px-3 py-2 text-xs leading-5 text-amber-800 shadow-card">Google Maps is not configured for this build. Add REACT_APP_GOOGLE_MAPS_KEY to the frontend build environment.</p></>}
       </div>
       {!pinned && <p className="absolute inset-x-0 top-4 mx-auto w-fit rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-card">No pinned locations yet</p>}
       {picked && (

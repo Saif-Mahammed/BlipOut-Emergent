@@ -28,11 +28,12 @@ export default function LocationPicker() {
   const [draft, setDraft] = useState(location);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState("");
+  const [mapsUnavailable, setMapsUnavailable] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const inputRef = useRef(null);
 
-  useEffect(() => { if (locationOpen) { setDraft(location); setQuery(""); setResults([]); setLocationError(""); } }, [locationOpen, location]);
+  useEffect(() => { if (locationOpen) { setDraft(location); setQuery(""); setResults([]); setLocationError(""); setMapsUnavailable(false); } }, [locationOpen, location]);
 
   useEffect(() => {
     if (!locationOpen || !MAPS_KEY) return;
@@ -46,16 +47,19 @@ export default function LocationPicker() {
           if (!p.geometry) return;
           setDraft({ label: p.formatted_address || p.name, lat: p.geometry.location.lat(), lng: p.geometry.location.lng() });
         });
-      }).catch(() => toast.error("Couldn't load Google Maps"));
+      }).catch(() => {
+        setMapsUnavailable(true);
+        setLocationError("Google Maps search is unavailable. You can still search by neighborhood or pincode.");
+      });
     }, 120);
     return () => { clearTimeout(t); if (ac) window.google?.maps.event.clearInstanceListeners(ac); };
   }, [locationOpen]);
 
   useEffect(() => {
-    if (MAPS_KEY || query.trim().length < 3) { setResults([]); return; }
+    if ((!mapsUnavailable && MAPS_KEY) || query.trim().length < 3) { setResults([]); return; }
     const t = setTimeout(() => searchOsm(query.trim()).then(setResults).catch(() => setResults([])), 500);
     return () => clearTimeout(t);
-  }, [query]);
+  }, [query, mapsUnavailable]);
 
   const useCurrent = () => {
     if (!navigator.geolocation) return toast.error("Location isn't available on this device");

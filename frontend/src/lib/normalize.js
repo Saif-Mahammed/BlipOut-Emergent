@@ -4,6 +4,7 @@ export const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximum
 
 export const toStore = (s = {}) => ({
   id: String(s.id ?? s._id ?? ""),
+  thelaUserId: String(s.thela_user_id ?? s.thelaUserId ?? ""),
   name: s.business_name ?? s.businessName ?? s.name ?? s.title ?? "Store",
   image: s.cover_url ?? s.cover_image ?? s.cover ?? s.image ?? s.image_url ?? s.logo ?? s.logo_url ?? null,
   specials: (Array.isArray(s.specials) ? s.specials : Array.isArray(s.specials_json) ? s.specials_json : []).map((x) => ({ name: x.name ?? x.title ?? "", price: num(x.price) })).filter((x) => x.name),
@@ -21,6 +22,7 @@ export const toStore = (s = {}) => ({
   pickupEnabled: s.pickup_enabled ?? true,
   vendorType: (s.vendor_type ?? s.vendorType ?? "shop").toLowerCase(),
   locationUpdatedAt: s.location_updated_at ?? null,
+  isBroadcasting: Boolean(s.is_broadcasting ?? s.isBroadcasting),
   status: (s.onboarding_status ?? s.onboardingStatus ?? s.status ?? s.approval_status ?? "approved").toLowerCase(),
   kycStatus: String(s.kyc_status ?? "PENDING_VERIFICATION").toUpperCase(),
   owner: s.owner?.name ?? s.owner_name ?? s.owner?.phone ?? null,

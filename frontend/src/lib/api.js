@@ -97,6 +97,7 @@ export const api = {
   acceptTnc: (body, token) => data(http.post("/api/v1/auth/tnc/accept", body, token
     ? { headers: { Authorization: `Bearer ${token}` } }
     : undefined)),
+  setProfileRole: (role) => data(http.post("/api/v1/profile/role", { role })),
   updateProfile: (body = {}) => {
     const { name, ...profile } = body;
     return data(http.patch("/api/v1/profile/me", {
@@ -116,8 +117,17 @@ export const api = {
     }) };
   },
   stores: async (params) => {
-    const result = await data(http.get("/api/v1/public/stores", { params: { ...params, lon: params?.lon ?? params?.lng } }));
-    const stores = result?.data?.map((store) => ({ ...store, name: store.name || store.business_name })) || result?.stores;
+    const [result, thelaResult] = await Promise.all([
+      data(http.get("/api/v1/public/stores", { params: { ...params, lon: params?.lon ?? params?.lng } })),
+      data(http.get("/api/v1/public/thela/nearby", { params: { lat: params?.lat, lon: params?.lon ?? params?.lng } })),
+    ]);
+    const publicRows = Array.isArray(result) ? result : result?.data || result?.stores || [];
+    const thelaRows = Array.isArray(thelaResult) ? thelaResult : thelaResult?.data || thelaResult?.stores || [];
+    const publicStores = publicRows
+      .filter((store) => String(store.vendor_type || store.vendorType || "").toLowerCase() !== "thela")
+      .map((store) => ({ ...store, name: store.name || store.business_name }));
+    const thelaStores = thelaRows.map((store) => ({ ...store, name: store.name || store.business_name }));
+    const stores = [...publicStores, ...thelaStores];
     return stores ? { ...result, stores, data: stores } : result;
   },
   store: async (id) => {
@@ -201,6 +211,11 @@ export const api = {
     description: [body.description, body.refund_requested ? "Refund requested." : ""].filter(Boolean).join("\n"),
   })),
   updateStore: (id, body) => data(http.patch(`/api/v1/stores/${id}`, storeInput(body))),
+  thelaStatus: () => data(http.get("/api/v1/thela/status")),
+  updateThelaBroadcast: (body) => data(http.patch("/api/v1/thela/broadcast", body)),
+  followThela: (userId) => data(http.post(`/api/v1/thela/${encodeURIComponent(userId)}/follow`)),
+  unfollowThela: (userId) => data(http.delete(`/api/v1/thela/${encodeURIComponent(userId)}/follow`)),
+  requestThelaStop: (userId, body) => data(http.post(`/api/v1/thela/${encodeURIComponent(userId)}/stop-requests`, body)),
   storeOrders: (storeId) => data(http.get("/api/v1/orders", { params: { storeId } })),
   updateOrderStatus: (id, status) => data(http.patch(`/api/v1/orders/${id}/status`, { status })),
   verifyDeliveryOtp: (id, otp) => data(http.post(`/api/v1/orders/${id}/verify-delivery-otp`, { otp })),

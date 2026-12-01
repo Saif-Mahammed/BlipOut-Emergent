@@ -28,7 +28,7 @@ export function ShopProvider({ children }) {
   const [favs, setFavs] = useState(() => read(FAV_KEY, []));
   useEffect(() => { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); }, [favs]);
   useEffect(() => {
-    if (!isAuthed || !role || role === "store_owner") return;
+    if (!isAuthed || !role || ["store_owner", "thela_vendor"].includes(role)) return;
     api.favorites().then((d) => {
       const ids = asList(d, "favorites", "stores").map((x) => String(typeof x === "object" ? x.store_id ?? x.id ?? x._id : x));
       setFavs((f) => [...new Set([...ids, ...f])]);
@@ -51,7 +51,7 @@ export function ShopProvider({ children }) {
   const setLocation = (l) => { localStorage.setItem(LOC_KEY, JSON.stringify(l)); setLocationState(l); };
 
   const refreshWallet = useCallback(() => {
-    if (!isAuthed || !role || role === "store_owner") { setWallet(null); return Promise.resolve(); }
+    if (!isAuthed || !role || ["store_owner", "thela_vendor"].includes(role)) { setWallet(null); return Promise.resolve(); }
     return api.wallet().then((d) => setWallet(pickBalance(d))).catch((error) => { setWallet(null); toast.error(errorMessage(error)); });
   }, [isAuthed, role]);
   useEffect(() => { refreshWallet(); }, [refreshWallet]);

@@ -122,6 +122,7 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
   const [spot, setSpot] = useState(null);
   const [locating, setLocating] = useState(false);
   const seller = role !== "customer";
+  const thela = role === "thela";
   const pin = () => {
     if (!navigator.geolocation) return toast.error("Location isn't available on this device");
     setLocating(true);
@@ -134,10 +135,10 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
   const ok = name.trim() && (!seller || (storeName.trim() && legalName.trim() && storeEmail.trim() && addressLine1.trim().length >= 4 && locality.trim() && city.trim() && state.trim() && pincode.trim().length >= 4 && panNumber.trim() && (!gstRegistered || gstin.trim()) && bankAccountName.trim() && bankAccountNumber.trim() && bankIfsc.trim() && spot && routeTermsAccepted));
   return (
     <>
-      <Header onBack={onBack} title={seller ? (role === "thela" ? "Set up your street cart" : "Set up your shop") : "Complete your profile"} text={seller ? "Apply to serve buyers within 10 km. Your store appears after verification." : "One last step so stores know who they're serving."} />
+      <Header onBack={onBack} title={seller ? (thela ? "Set up your street cart" : "Set up your shop") : "Complete your profile"} text={seller ? "Apply to serve buyers within 10 km. Your listing appears after verification." : "One last step so stores know who they're serving."} />
       <div className="mt-6 space-y-3">
         <input data-testid="profile-name-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className={inputCls} />
-        {seller && <input data-testid="store-name-input" value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={role === "thela" ? "Street cart name, e.g. Raju's Chaat" : "Shop name"} className={inputCls} />}
+        {seller && <input data-testid="store-name-input" value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={thela ? "Street cart name, e.g. Raju's Chaat" : "Shop name"} className={inputCls} />}
         {seller && <>
           <input data-testid="store-email-input" type="email" value={storeEmail} onChange={(e) => setStoreEmail(e.target.value)} placeholder="Store email" className={inputCls} />
           <input value={legalName} onChange={(e) => setLegalName(e.target.value)} placeholder="Legal business name" className={inputCls} />
@@ -166,13 +167,13 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
             className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors ${spot ? "border-emerald-600/30 bg-emerald-50" : "border-dashed border-slate-300 bg-white hover:border-slate-900"}`}>
             <span className={`grid h-10 w-10 place-items-center rounded-xl ${spot ? "bg-emerald-600 text-white" : "bg-slate-900 text-white"}`}>{spot ? <Check className="h-5 w-5" /> : <LocateFixed className={`h-5 w-5 ${locating ? "animate-spin" : ""}`} />}</span>
             <span>
-              <span className="block text-sm font-semibold text-slate-900">{spot ? "Location pinned" : locating ? "Finding you…" : role === "thela" ? "Pin today's live spot" : "Pin my shop location"}</span>
+              <span className="block text-sm font-semibold text-slate-900">{spot ? "Location pinned" : locating ? "Finding you…" : thela ? "Pin your service location" : "Pin my shop location"}</span>
             <span className="block text-xs text-slate-500">{spot ? `${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}` : "Required for seller verification within the 10 km service area"}</span>
             </span>
           </button>
         )}
         <Btn data-testid="profile-submit-btn" disabled={!ok || busy} onClick={() => onDone({ name: name.trim(), storeName: storeName.trim(), storeEmail: storeEmail.trim(), legalName: legalName.trim(), panNumber, gstRegistered, gstin, bankAccountName: bankAccountName.trim(), bankAccountNumber, bankIfsc, businessType, routeTermsAccepted, addressLine1: addressLine1.trim(), locality: locality.trim(), city: city.trim(), state: state.trim(), pincode: pincode.trim(), spot })} className="h-12 w-full">
-          {busy ? "Setting up…" : seller ? "Submit for verification" : "Start exploring"}
+          {busy ? "Setting up…" : seller ? "Submit for verification" : thela ? "Create Thela account" : "Start exploring"}
         </Btn>
       </div>
     </>
@@ -241,7 +242,14 @@ export default function Login() {
     }
     toast.error(e?.message || "Something went wrong. Please try again.");
   };
-  const go = (user) => nav(ROLE_HOME[user?.role] || "/shop", { replace: true });
+  const go = (user) => {
+    const destination = ROLE_HOME[String(user?.role || "").toLowerCase()];
+    if (!destination) {
+      toast.error("We could not determine your account type. Please sign in again.");
+      return nav("/login", { replace: true });
+    }
+    nav(destination, { replace: true });
+  };
 
   const send = () => {
     if (busy) return;
@@ -315,11 +323,14 @@ export default function Login() {
     setBusy(true);
     try {
       await api.updateProfile({ name });
+      if (role === "thela") {
+        await api.setProfileRole("thela_vendor");
+      }
       const created = await api.createStore({
         businessName: storeName,
         legalName,
         vendorType: "KIRANA",
-        description: role === "thela" ? "Store-managed mobile vendor listing." : "Neighborhood store on BlipOut.",
+        description: role === "thela" ? "Independent street cart on BlipOut." : "Neighborhood store on BlipOut.",
         phone: pending.current?.phone || "",
         email: storeEmail,
         addressLine1,
@@ -357,7 +368,7 @@ export default function Login() {
       if (!profile || !token) throw new Error("Your store was created, but the session could not be refreshed. Please sign in again.");
       signIn(token, profile);
       toast.success("Your seller application is submitted for verification");
-      nav("/store", { replace: true });
+      go(profile);
     } catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);
   };

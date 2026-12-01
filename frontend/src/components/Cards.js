@@ -1,4 +1,4 @@
-import { Star, Clock, Navigation, Store as StoreIcon, Bike, Heart } from "lucide-react";
+import { Star, Clock, Navigation, Store as StoreIcon, Bike, Heart, MapPin, Radio } from "lucide-react";
 import { Img, Badge, Stepper, LiveDot } from "@/components/Primitives";
 import { inr } from "@/lib/normalize";
 import { useShop } from "@/context/ShopContext";
@@ -73,6 +73,8 @@ export const StoreCard = ({ s, active, onBrowse }) => {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [askingBusy, setAskingBusy] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const [thelaBusy, setThelaBusy] = useState(false);
   const { isAuthed } = useAuth();
   const { location } = useShop();
   const askStore = async () => {
@@ -84,6 +86,33 @@ export const StoreCard = ({ s, active, onBrowse }) => {
       setQuestion("");
     } catch (error) { toast.error(errorMessage(error)); }
     finally { setAskingBusy(false); }
+  };
+  const toggleThelaFollow = async () => {
+    if (!isAuthed) { toast.error("Sign in to follow a street cart."); return; }
+    const userId = s.thelaUserId || s.id;
+    setThelaBusy(true);
+    try {
+      if (following) await api.unfollowThela(userId);
+      else await api.followThela(userId);
+      setFollowing(!following);
+      toast.success(following ? "Street cart unfollowed" : "Street cart followed");
+    } catch (error) { toast.error(errorMessage(error)); }
+    finally { setThelaBusy(false); }
+  };
+  const requestThelaStop = () => {
+    if (!isAuthed) { toast.error("Sign in to request a nearby street cart stop."); return; }
+    if (!navigator.geolocation) { toast.error("Location isn't available on this device"); return; }
+    setThelaBusy(true);
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      try {
+        await api.requestThelaStop(s.thelaUserId || s.id, { latitude: coords.latitude, longitude: coords.longitude });
+        toast.success("Stop request sent to the street cart");
+      } catch (error) { toast.error(errorMessage(error)); }
+      finally { setThelaBusy(false); }
+    }, () => {
+      setThelaBusy(false);
+      toast.error("Allow location access to request a stop nearby.");
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   };
   return (
     <div data-testid={`store-card-${s.id}`}
@@ -115,6 +144,14 @@ export const StoreCard = ({ s, active, onBrowse }) => {
             {answer && <p className="rounded-lg bg-indigo-50 p-2 text-xs text-slate-700">{answer}</p>}
           </div>}
         </div>
+        {s.vendorType === "thela" && <div className="mt-2 grid grid-cols-2 gap-2">
+          <button type="button" data-testid={`thela-follow-${s.id}`} disabled={thelaBusy} onClick={toggleThelaFollow} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+            <Radio className="h-3.5 w-3.5" />{following ? "Following" : "Follow cart"}
+          </button>
+          <button type="button" data-testid={`thela-stop-${s.id}`} disabled={thelaBusy} onClick={requestThelaStop} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-indigo-50 px-2 text-xs font-semibold text-indigo-700 disabled:opacity-50">
+            <MapPin className="h-3.5 w-3.5" />Request a stop
+          </button>
+        </div>}
         <SpecialsStrip s={s} testid={`store-specials-${s.id}`} />
         <div className="mt-auto grid pt-4 grid-cols-2 gap-2">
           {hasCoords ? (
