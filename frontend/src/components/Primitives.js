@@ -45,15 +45,15 @@ export const StatusBadge = ({ status, testid }) => {
   return <Badge tone={tone} testid={testid}>{label}</Badge>;
 };
 
-export const Stepper = ({ qty, onChange, testid, disabled }) =>
+export const Stepper = ({ qty, onChange, testid, disabled, maxQty = Number.MAX_SAFE_INTEGER }) =>
   qty ? (
     <div className="flex h-8 items-center rounded-full bg-slate-900 text-white">
       <button data-testid={`${testid}-dec`} onClick={() => onChange(qty - 1)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-slate-800 transition-colors" aria-label="Decrease"><Minus className="h-3.5 w-3.5" /></button>
       <span data-testid={`${testid}-qty`} className="w-5 text-center text-sm font-semibold tabular-nums">{qty}</span>
-      <button data-testid={`${testid}-inc`} onClick={() => onChange(qty + 1)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-slate-800 transition-colors" aria-label="Increase"><Plus className="h-3.5 w-3.5" /></button>
+      <button data-testid={`${testid}-inc`} disabled={disabled || qty >= maxQty} onClick={() => onChange(qty + 1)} className="grid h-8 w-8 place-items-center rounded-full transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Increase"><Plus className="h-3.5 w-3.5" /></button>
     </div>
   ) : (
-    <button data-testid={`${testid}-add`} disabled={disabled} onClick={() => onChange(1)}
+    <button data-testid={`${testid}-add`} disabled={disabled || maxQty < 1} onClick={() => onChange(1)}
       className="h-8 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 hover:border-slate-900 disabled:opacity-40 transition-colors">
       Add
     </button>

@@ -56,16 +56,19 @@ export function ShopProvider({ children }) {
   }, [isAuthed, role]);
   useEffect(() => { refreshWallet(); }, [refreshWallet]);
 
-  const setQty = (product, qty, store) =>
+  const setQty = useCallback((product, qty, store) =>
     setCart((c) => {
       const next = { ...c };
-      if (qty <= 0) delete next[product.id];
+      const hasStock = product.stockQty !== undefined && product.stockQty !== null && Number.isFinite(Number(product.stockQty));
+      const maxQty = hasStock ? Math.max(0, Math.floor(Number(product.stockQty))) : Number.MAX_SAFE_INTEGER;
+      const safeQty = Math.min(Math.floor(Number(qty) || 0), maxQty);
+      if (safeQty <= 0) delete next[product.id];
       else next[product.id] = {
         product: { ...product, storeName: product.storeName || store?.name || null, storeDelivery: store?.deliveryEnabled ?? product.storeDelivery ?? false, legalDisclosure: store?.legalDisclosure || product.legalDisclosure || null },
-        qty,
+        qty: safeQty,
       };
       return next;
-    });
+    }), []);
 
   const lines = Object.values(cart);
   const groups = useMemo(() => {

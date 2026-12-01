@@ -3,7 +3,7 @@ import { Img, Badge, Stepper, LiveDot } from "@/components/Primitives";
 import { inr } from "@/lib/normalize";
 import { useShop } from "@/context/ShopContext";
 import { SpecialsStrip } from "@/components/Specials";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import StoreReviews, { RatingChip } from "@/components/StoreReviews";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -178,18 +178,25 @@ export const StoreCard = ({ s, active, onBrowse }) => {
 export const ProductCard = ({ p, store }) => {
   const { cart, setQty } = useShop();
   const qty = cart[p.id]?.qty || 0;
+  const stockQty = Math.max(0, Math.floor(Number(p.stockQty) || 0));
+  useEffect(() => {
+    if (qty > stockQty) setQty(p, stockQty, store);
+  }, [p, qty, setQty, stockQty, store]);
   return (
     <div data-testid={`product-card-${p.id}`} className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-2.5 shadow-card transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover">
       <Img src={p.image} name={p.name} className="aspect-square w-full rounded-xl" />
       <div className="flex flex-1 flex-col px-1 pt-3">
         <p className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-5 text-slate-900">{p.name}</p>
         {p.unit && <p className="mt-0.5 text-xs text-slate-500">{p.unit}</p>}
+        <p data-testid={`product-stock-${p.id}`} className={`mt-1 text-xs ${stockQty > 0 ? "text-slate-500" : "font-medium text-rose-700"}`}>
+          {stockQty > 0 ? `${stockQty} available` : "Out of stock"}
+        </p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           <div>
             <p data-testid={`product-price-${p.id}`} className="text-sm font-semibold tabular-nums text-slate-900">{inr(p.price)}</p>
             {p.mrp > p.price && <p className="text-[11px] tabular-nums text-slate-400 line-through">{inr(p.mrp)}</p>}
           </div>
-          <Stepper qty={qty} disabled={!p.inStock} onChange={(q) => setQty(p, q, store)} testid={`product-${p.id}`} />
+          <Stepper qty={Math.min(qty, stockQty)} maxQty={stockQty} disabled={!p.inStock || stockQty < 1} onChange={(q) => setQty(p, q, store)} testid={`product-${p.id}`} />
         </div>
       </div>
     </div>

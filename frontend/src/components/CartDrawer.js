@@ -47,8 +47,9 @@ const Group = ({ g, setQty, mode, setMode }) => (
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-slate-900">{p.name}</p>
             <p className="text-xs tabular-nums text-slate-500">{qty} × {inr(p.price)}</p>
+            <p className="text-xs text-slate-500">{Number(p.stockQty) > 0 ? `${p.stockQty} available` : "Out of stock"}</p>
           </div>
-          <Stepper qty={qty} onChange={(q) => setQty(p, q)} testid={`cart-${p.id}`} />
+          <Stepper qty={qty} maxQty={Number(p.stockQty) || 0} onChange={(q) => setQty(p, q)} testid={`cart-${p.id}`} />
         </li>
       ))}
     </ul>
