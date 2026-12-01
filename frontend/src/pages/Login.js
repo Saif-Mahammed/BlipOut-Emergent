@@ -170,33 +170,46 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
         {thela && (
           <input value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Area / Street (e.g. Main Market, Guntakal)" className={inputCls} />
         )}
-        {shop && <>
-          <input data-testid="store-email-input" type="email" value={storeEmail} onChange={(e) => setStoreEmail(e.target.value)} placeholder="Store email" className={inputCls} />
-          <input value={legalName} onChange={(e) => setLegalName(e.target.value)} placeholder="Legal business name" className={inputCls} />
-          <input data-testid="store-address-input" value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} placeholder="Street address" className={inputCls} />
-          <div className="grid grid-cols-2 gap-3">
-            <input value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Locality" className={inputCls} />
-            <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" className={inputCls} />
-            <input value={state} onChange={(e) => setState(e.target.value)} placeholder="State" className={inputCls} />
-            <input value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" placeholder="PIN code" className={inputCls} />
+        {shop && (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Store &amp; Address</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input data-testid="store-email-input" type="email" value={storeEmail} onChange={(e) => setStoreEmail(e.target.value)} placeholder="Store email" className={inputCls} />
+                <input value={legalName} onChange={(e) => setLegalName(e.target.value)} placeholder="Legal business name" className={inputCls} />
+              </div>
+              <input data-testid="store-address-input" value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} placeholder="Street address" className={inputCls} />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <input value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Locality" className={inputCls} />
+                <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" className={inputCls} />
+                <input value={state} onChange={(e) => setState(e.target.value)} placeholder="State" className={inputCls} />
+                <input value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" placeholder="PIN code" className={inputCls} />
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Tax &amp; Bank Settlement</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input value={panNumber} onChange={(e) => setPanNumber(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} placeholder="PAN" autoComplete="off" className={inputCls} />
+                <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={inputCls} aria-label="Business type">
+                  <option value="individual">Individual</option><option value="proprietorship">Proprietorship</option><option value="partnership">Partnership</option><option value="llp">LLP</option><option value="private_limited">Private limited</option><option value="public_limited">Public limited</option>
+                </select>
+              </div>
+              <label className="flex items-center gap-2 px-1 text-sm text-slate-700"><input type="checkbox" checked={gstRegistered} onChange={(e) => setGstRegistered(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />GST registered</label>
+              {gstRegistered && <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15))} placeholder="GSTIN" autoComplete="off" className={inputCls} />}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} placeholder="Bank account holder name" autoComplete="name" className={inputCls} />
+                <input value={bankAccountNumber} onChange={(e) => setBankAccountNumber(e.target.value.replace(/\s/g, "").slice(0, 35))} placeholder="Bank account number" inputMode="numeric" autoComplete="off" className={inputCls} />
+              </div>
+              <div>
+                <input value={bankIfsc} onChange={(e) => setBankIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11))} placeholder="IFSC code (auto-fills bank details)" autoComplete="off" className={inputCls} />
+                {ifscLoading && <p className="mt-1 px-1 text-xs text-slate-500">Looking up IFSC…</p>}
+                {ifscInfo && <p className="mt-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-800">{ifscInfo.BANK} · {ifscInfo.BRANCH}{ifscInfo.CITY ? `, ${ifscInfo.CITY}` : ""}</p>}
+              </div>
+              <label className="flex items-start gap-2 px-1 text-xs leading-5 text-slate-500"><input type="checkbox" checked={routeTermsAccepted} onChange={(e) => setRouteTermsAccepted(e.target.checked)} className="mt-1 h-4 w-4 rounded border-slate-300" />I authorize BlipOut to submit these details to Razorpay for seller settlement onboarding and accept Razorpay’s linked-account terms.</label>
+            </div>
           </div>
-        </>}
-        {shop && <>
-          <input value={panNumber} onChange={(e) => setPanNumber(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} placeholder="PAN" autoComplete="off" className={inputCls} />
-          <label className="flex items-center gap-2 px-1 text-sm text-slate-700"><input type="checkbox" checked={gstRegistered} onChange={(e) => setGstRegistered(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />GST registered</label>
-          {gstRegistered && <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15))} placeholder="GSTIN" autoComplete="off" className={inputCls} />}
-          <input value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} placeholder="Bank account holder name" autoComplete="name" className={inputCls} />
-          <input value={bankAccountNumber} onChange={(e) => setBankAccountNumber(e.target.value.replace(/\s/g, "").slice(0, 35))} placeholder="Bank account number" inputMode="numeric" autoComplete="off" className={inputCls} />
-          <div>
-            <input value={bankIfsc} onChange={(e) => setBankIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11))} placeholder="IFSC code (auto-fills bank details)" autoComplete="off" className={inputCls} />
-            {ifscLoading && <p className="mt-1 px-1 text-xs text-slate-500">Looking up IFSC…</p>}
-            {ifscInfo && <p className="mt-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-800">{ifscInfo.BANK} · {ifscInfo.BRANCH}{ifscInfo.CITY ? `, ${ifscInfo.CITY}` : ""}</p>}
-          </div>
-          <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={inputCls} aria-label="Business type">
-            <option value="individual">Individual</option><option value="proprietorship">Proprietorship</option><option value="partnership">Partnership</option><option value="llp">LLP</option><option value="private_limited">Private limited</option><option value="public_limited">Public limited</option>
-          </select>
-          <label className="flex items-start gap-2 px-1 text-xs leading-5 text-slate-500"><input type="checkbox" checked={routeTermsAccepted} onChange={(e) => setRouteTermsAccepted(e.target.checked)} className="mt-1 h-4 w-4 rounded border-slate-300" />I authorize BlipOut to submit these details to Razorpay for seller settlement onboarding and accept Razorpay’s linked-account terms.</label>
-        </>}
+        )}
         {seller && (
           <button data-testid="signup-pin-location" onClick={pin} disabled={locating}
             className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors ${spot ? "border-emerald-600/30 bg-emerald-50" : "border-dashed border-slate-300 bg-white hover:border-slate-900"}`}>
@@ -426,7 +439,14 @@ export default function Login() {
 
   return (
     <div className="min-h-[60vh]">
-      <ResponsiveSheet open onOpenChange={(v) => { if (!v && (step === "phone" || step === "otp")) nav("/"); }} dismissible={step === "phone" || step === "otp"} title="Sign in" testid="auth-sheet">
+      <ResponsiveSheet
+        open
+        onOpenChange={(v) => { if (!v && (step === "phone" || step === "otp")) nav("/"); }}
+        dismissible={step === "phone" || step === "otp"}
+        title="Sign in"
+        testid="auth-sheet"
+        className={step === "details" && role === "shop" ? "sm:max-w-2xl max-h-[88vh] overflow-y-auto" : ""}
+      >
         <div data-testid="login-card">
           {step === "phone" && <PhoneStep phone={phone} setPhone={setPhone} busy={busy || !ready} onSend={send} signup={signup} setMode={setMode} />}
           {step === "otp" && <OtpStep phone={phone} otp={otp} setOtp={setOtp} busy={busy} left={left} onVerify={verify} onResend={resend} onBack={() => setStep("phone")} />}
