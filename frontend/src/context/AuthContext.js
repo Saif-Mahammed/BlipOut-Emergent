@@ -47,7 +47,12 @@ export function AuthProvider({ children }) {
     setToken(t);
   };
 
-  const updateUser = (nextUser) => setUser((current) => current ? { ...current, ...nextUser } : nextUser);
+  const updateUser = (nextUser) => setUser((current) => {
+    const merged = current ? { ...current, ...nextUser } : nextUser;
+    if (!merged) return merged;
+    const resolvedName = nextUser?.name ?? nextUser?.fullName ?? nextUser?.full_name ?? merged.name;
+    return { ...merged, name: resolvedName, fullName: resolvedName, full_name: resolvedName };
+  });
 
   const role = user?.role || (token ? null : "customer");
   return (

@@ -29,6 +29,7 @@ export const toStore = (s = {}) => ({
   address: s.address_line_1 ?? s.addressLine1 ?? s.address?.line1 ?? s.address ?? null,
   lat: num(s.lat ?? s.latitude ?? s.location?.lat ?? s.location?.coordinates?.[1]),
   lng: num(s.lng ?? s.longitude ?? s.location?.lng ?? s.location?.coordinates?.[0]),
+  items: Array.isArray(s.items) ? s.items : [],
 });
 
 export const toProduct = (p = {}) => ({

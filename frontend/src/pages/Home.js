@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Wifi, RefreshCw, LayoutGrid, Clock, Bike, Store as StoreIcon, ShoppingBasket, Cross, Croissant, Apple, Package, Radio, ShoppingBag, Heart } from "lucide-react";
+import { toast } from "sonner";
+import { MapPin, Wifi, RefreshCw, LayoutGrid, Clock, Bike, Store as StoreIcon, ShoppingBasket, Cross, Croissant, Apple, Package, Radio, ShoppingBag, Heart, KeyRound, Wallet, Zap } from "lucide-react";
 import useLoad from "@/lib/useLoad";
 import { useRegion } from "@/lib/region";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/context/AuthContext";
 import { useShop } from "@/context/ShopContext";
 import { api, asList, errorMessage } from "@/lib/api";
 import { toStore, toProduct, todaysSpecials } from "@/lib/normalize";
+import { openRazorpay } from "@/lib/razorpay";
 import { StoreCard, ProductCard } from "@/components/Cards";
 import StoreMap from "@/components/StoreMap";
 import { Btn, EmptyState, ErrorState } from "@/components/Primitives";
@@ -66,18 +69,28 @@ const Section = ({ title, meta, children }) => (
 );
 
 export default function Home() {
-  const { location, setLocationOpen, search, favs, pushNote } = useShop();
+  const { isAuthed, role } = useAuth();
+  const { location, setLocationOpen, search, favs, pushNote, refreshWallet } = useShop();
   const region = useRegion();
   const q = useDebounced(search.trim());
   const [storeId, setStoreId] = useState(null);
   const [category, setCategory] = useState("all");
   const [quick, setQuick] = useState("all");
   const [view, setView] = useState("list");
+  const [thelaQty, setThelaQty] = useState({});
+  const [reservingId, setReservingId] = useState(null);
+  const [latestOtp, setLatestOtp] = useState(null);
+  const [myReservations, setMyReservations] = useState([]);
   const center = useMemo(() => (location?.lat != null ? { lat: location.lat, lng: location.lng } : null), [location?.lat, location?.lng]);
   const hasLoc = location?.lat != null;
 
   const stores = useLoad(() => api.stores({ lat: location.lat, lng: location.lng }).then((d) => asList(d, "stores").map(toStore)), [location?.lat, location?.lng], hasLoc, 30000);
   const products = useFetch(() => api.products({ storeId: storeId || undefined, q: q || undefined }).then((d) => asList(d, "products").map(toProduct)), [storeId, q], hasLoc && stores.data?.length > 0);
+
+  useEffect(() => {
+    if (!isAuthed || role !== "customer") { setMyReservations([]); return; }
+    api.myThelaReservations().then((rows) => setMyReservations(Array.isArray(rows) ? rows : [])).catch(() => {});
+  }, [isAuthed, role]);
 
   useEffect(() => {
     (stores.data || []).filter((s) => favs.includes(s.id)).forEach((s) => {
@@ -94,6 +107,65 @@ export default function Home() {
   }, [stores.data, quick, category, favs]);
   const nearby = useMemo(() => (products.data || []).filter((p) => storeId || !p.storeId || !stores.data || storeMap[p.storeId]), [products.data, storeId, stores.data, storeMap]);
   const visible = category === "all" ? nearby : nearby.filter((p) => inCat(p.category, category));
+
+  const thelaItems = useMemo(() => {
+    const sourceThelas = storeId
+      ? (storeMap[storeId]?.vendorType === "thela" ? [storeMap[storeId]] : [])
+      : shownStores.filter((s) => s.vendorType === "thela");
+    const flat = sourceThelas.flatMap((t) =>
+      (t.items || []).map((item) => ({ ...item, thelaName: t.name, thelaId: t.id, thelaArea: t.address || "" }))
+    );
+    if (!q) return flat;
+    const ql = q.toLowerCase();
+    return flat.filter((item) => String(item.name || "").toLowerCase().includes(ql) || String(item.thelaName || "").toLowerCase().includes(ql));
+  }, [shownStores, storeId, storeMap, q]);
+
+  const getThelaQty = (id, max) => Math.min(Math.max(1, Number(thelaQty[id] ?? 1)), Math.max(1, Number(max || 1)));
+
+  const reserveWithWallet = async (item) => {
+    if (!isAuthed) return toast.error("Sign in as a customer to reserve street cart items.");
+    const qty = getThelaQty(item.id, item.stockQty);
+    setReservingId(item.id);
+    try {
+      const res = await api.reserveThelaItem(item.id, { quantity: qty, paymentMethod: "wallet" });
+      setLatestOtp({ otpCode: res?.otpCode, itemName: item.name, thelaName: item.thelaName, quantity: qty, unit: item.unit });
+      toast.success(`Reserved! Share OTP ${res?.otpCode} with ${item.thelaName}.`);
+      refreshWallet?.();
+      stores.reload();
+      api.myThelaReservations().then((rows) => setMyReservations(Array.isArray(rows) ? rows : [])).catch(() => {});
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setReservingId(null);
+    }
+  };
+
+  const reserveWithRazorpay = async (item) => {
+    if (!isAuthed) return toast.error("Sign in as a customer to reserve street cart items.");
+    const qty = getThelaQty(item.id, item.stockQty);
+    setReservingId(item.id);
+    try {
+      const order = await api.createThelaReservationRazorpayOrder(item.id, qty);
+      const payment = await openRazorpay({ ...order, id: order.razorpayOrderId, key: order.keyId, amount: order.amountPaise }, { description: `₹5 reservation fee · ${item.name}` });
+      const res = await api.reserveThelaItem(item.id, {
+        quantity: qty,
+        paymentMethod: "razorpay",
+        razorpayOrderId: payment.razorpay_order_id,
+        razorpayPaymentId: payment.razorpay_payment_id,
+        razorpaySignature: payment.razorpay_signature,
+      });
+      setLatestOtp({ otpCode: res?.otpCode, itemName: item.name, thelaName: item.thelaName, quantity: qty, unit: item.unit });
+      toast.success(`Reserved! Share OTP ${res?.otpCode} with ${item.thelaName}.`);
+      stores.reload();
+      api.myThelaReservations().then((rows) => setMyReservations(Array.isArray(rows) ? rows : [])).catch(() => {});
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setReservingId(null);
+    }
+  };
+
+  const activeThelaReservations = myReservations.filter((r) => r.status === "reserved");
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-36 pt-4 sm:px-6 lg:px-8 lg:pb-24">
@@ -149,7 +221,76 @@ export default function Home() {
             )}
           </Section>
 
-          {stores.data?.length > 0 && (
+          {(thelaItems.length > 0 || activeThelaReservations.length > 0 || latestOtp) && (
+            <Section title="Street Cart Items · ₹5 Reservation" meta={`${thelaItems.length} fresh item${thelaItems.length === 1 ? "" : "s"}`}>
+              {latestOtp && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-emerald-800">Reservation Confirmed (₹5 BlipOut fee paid)</p>
+                    <p className="mt-1 text-sm font-semibold text-slate-900">{latestOtp.quantity} {latestOtp.unit} × {latestOtp.itemName} ({latestOtp.thelaName})</p>
+                    <p className="text-xs text-slate-600">Share this OTP with the seller when they arrive at your door:</p>
+                  </div>
+                  <div className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-white">
+                    <KeyRound className="h-4 w-4 text-indigo-300" />
+                    <span className="text-xl font-bold tracking-[0.25em]">{latestOtp.otpCode}</span>
+                  </div>
+                </div>
+              )}
+
+              {activeThelaReservations.length > 0 && (
+                <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {activeThelaReservations.map((r) => (
+                    <div key={r.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-card">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">{r.quantity} {r.item_unit} × {r.item_name}</p>
+                        <p className="truncate text-xs text-slate-500">{r.thela_name}</p>
+                      </div>
+                      <span className="shrink-0 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold tracking-widest text-indigo-700">OTP {r.otp_code}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {thelaItems.length > 0 && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {thelaItems.map((item) => {
+                    const qty = getThelaQty(item.id, item.stockQty);
+                    const busy = reservingId === item.id;
+                    return (
+                      <div key={item.id} className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+                        <div className="flex gap-3">
+                          {item.imageUrl && <img src={item.imageUrl} alt={item.name} className="h-16 w-16 shrink-0 rounded-xl object-cover" />}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-semibold text-slate-900">{item.name}</p>
+                            <p className="truncate text-xs text-slate-500">{item.thelaName}{item.thelaArea ? ` · ${item.thelaArea}` : ""}</p>
+                            <p className="mt-1 text-sm font-semibold text-slate-900">₹{Number(item.priceRupees || 0).toLocaleString("en-IN")} <span className="text-xs font-normal text-slate-500">/ {item.unit}</span></p>
+                            <p className="text-xs font-medium text-emerald-700">{item.stockQty} {item.unit} left</p>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                          <div className="flex items-center gap-1.5">
+                            <button type="button" onClick={() => setThelaQty((p) => ({ ...p, [item.id]: Math.max(1, qty - 1) }))} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-sm font-bold">-</button>
+                            <span className="min-w-6 text-center text-sm font-semibold">{qty}</span>
+                            <button type="button" onClick={() => setThelaQty((p) => ({ ...p, [item.id]: Math.min(item.stockQty, qty + 1) }))} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-sm font-bold">+</button>
+                          </div>
+                          <div className="flex gap-1.5">
+                            <button type="button" disabled={busy} onClick={() => reserveWithRazorpay(item)} className="inline-flex h-9 items-center gap-1 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+                              <Zap className="h-3.5 w-3.5" />Reserve ₹5
+                            </button>
+                            <button type="button" disabled={busy} onClick={() => reserveWithWallet(item)} className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50">
+                              <Wallet className="h-3.5 w-3.5" />Wallet
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Section>
+          )}
+
+          {stores.data?.length > 0 && (!storeId || storeMap[storeId]?.vendorType !== "thela") && (
           <Section title={storeId ? storeMap[storeId]?.name || "Products" : q ? `Results for “${q}”` : "Products"} meta={products.data && `${visible.length} items`}>
             {products.loading ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">{Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="aspect-[3/4] rounded-2xl bg-slate-200/70" />)}</div>

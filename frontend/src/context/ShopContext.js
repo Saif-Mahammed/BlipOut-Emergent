@@ -82,7 +82,11 @@ export function ShopProvider({ children }) {
     const on = !favs.includes(id);
     if (!isAuthed) { toast.error("Sign in to save favourites to your account."); return; }
     try {
-      await (on ? api.addFavorite(id) : api.removeFavorite(id));
+      try {
+        await (on ? api.addFavorite(id) : api.removeFavorite(id));
+      } catch {
+        await (on ? api.followThela(id) : api.unfollowThela(id));
+      }
       setFavs((f) => (on ? [...f, id] : f.filter((x) => x !== id)));
       toast.success(on ? "Saved to favourites" : "Removed from favourites");
     } catch (error) { toast.error(errorMessage(error)); }
