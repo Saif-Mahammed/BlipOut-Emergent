@@ -59,8 +59,17 @@ const HomeRoute = () => {
   if (isAuthed && loading) return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500">Loading…</div>;
   if (isAuthed && sessionError) return <div className="mx-auto max-w-2xl px-4 py-12"><ErrorState message={sessionError} onRetry={retrySession} testid="session-restore-error" /></div>;
   if (isAuthed && !role) return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500">Restoring your account…</div>;
+  if (!isAuthed) return <Landing />;
+  if (role === "admin") return <Navigate to="/admin" replace />;
   if (role === "thela_vendor") return <Navigate to="/thela" replace />;
-  return role === "store_owner" ? <Navigate to="/store" replace /> : <Landing />;
+  if (role === "store_owner") return <Navigate to="/store" replace />;
+  return <Navigate to="/shop" replace />;
+};
+
+const AuthedRoute = ({ children }) => {
+  const { isAuthed, loading } = useAuth();
+  if (isAuthed && loading) return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-slate-500">Loading…</div>;
+  return isAuthed ? children : <Navigate to="/login" replace />;
 };
 
 function MainAppContent() {
@@ -78,7 +87,7 @@ function MainAppContent() {
             <Route path="/orders" element={<CustomerRoute><Orders /></CustomerRoute>} />
             <Route path="/community" element={<CustomerRoute><Community /></CustomerRoute>} />
             <Route path="/login" element={<Login />} />
-            <Route path="/account" element={<CustomerRoute><Account /></CustomerRoute>} />
+            <Route path="/account" element={<AuthedRoute><Account /></AuthedRoute>} />
             <Route path="/store" element={<RoleRoute allow={["store_owner", "admin"]}><StoreDashboard /></RoleRoute>} />
             <Route path="/thela/login" element={<Navigate to="/login?as=thela" replace />} />
             <Route path="/thela" element={<RoleRoute allow={["thela_vendor"]} loginTo="/login?as=thela"><ThelaDashboard /></RoleRoute>} />

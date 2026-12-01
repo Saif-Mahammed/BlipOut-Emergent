@@ -14,7 +14,7 @@ export const useShop = () => useContext(Ctx);
 const read = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } };
 
 export function ShopProvider({ children }) {
-  const { isAuthed, role } = useAuth();
+  const { isAuthed, role, user } = useAuth();
   const [location, setLocationState] = useState(() => read(LOC_KEY, null));
   const [cart, setCart] = useState(() => read(CART_KEY, {}));
   const [search, setSearch] = useState("");
@@ -24,6 +24,46 @@ export function ShopProvider({ children }) {
   const [wallet, setWallet] = useState(null);
 
   useEffect(() => { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }, [cart]);
+
+  // Hydrate location & cart from backend if localStorage was cleared on device
+  useEffect(() => {
+    if (!isAuthed || !user) return;
+    if (!read(LOC_KEY, null)) {
+      const saved = user.savedLocations?.[0] || user.addresses?.[0];
+      if (saved && Number.isFinite(Number(saved.lat ?? saved.latitude)) && Number.isFinite(Number(saved.lng ?? saved.longitude))) {
+        const restored = {
+          lat: Number(saved.lat ?? saved.latitude),
+          lng: Number(saved.lng ?? saved.longitude),
+          label: saved.label || saved.locality || saved.city || "Saved location",
+        };
+        localStorage.setItem(LOC_KEY, JSON.stringify(restored));
+        setLocationState(restored);
+      }
+    }
+    if (role === "customer" && Object.keys(read(CART_KEY, {})).length === 0) {
+      api.getCart().then((res) => {
+        const items = Array.isArray(res?.items) ? res.items : [];
+        if (!items.length) return;
+        const next = {};
+        items.forEach((item) => {
+          const pid = item.product_id || item.productId;
+          if (!pid) return;
+          next[pid] = {
+            product: {
+              id: pid,
+              storeId: item.store_id || item.storeId,
+              storeName: item.store_name || item.storeName || "Store",
+              name: item.product_name || item.name || "Item",
+              price: Number(item.unit_price_snapshot ?? item.price ?? 0),
+              image: item.image_url || item.imageUrl || null,
+            },
+            qty: Number(item.quantity || 1),
+          };
+        });
+        if (Object.keys(next).length) setCart(next);
+      }).catch(() => {});
+    }
+  }, [isAuthed, role, user]);
 
   const [favs, setFavs] = useState(() => read(FAV_KEY, []));
   useEffect(() => { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); }, [favs]);

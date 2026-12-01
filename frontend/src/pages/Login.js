@@ -121,8 +121,32 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
   const [pincode, setPincode] = useState("");
   const [spot, setSpot] = useState(null);
   const [locating, setLocating] = useState(false);
-  const seller = role !== "customer";
+  const [ifscInfo, setIfscInfo] = useState(null);
+  const [ifscLoading, setIfscLoading] = useState(false);
+  const shop = role === "shop";
   const thela = role === "thela";
+  const seller = shop || thela;
+
+  useEffect(() => {
+    if (!shop || bankIfsc.length !== 11) {
+      setIfscInfo(null);
+      return;
+    }
+    let active = true;
+    setIfscLoading(true);
+    fetch(`https://ifsc.razorpay.com/${bankIfsc}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (!active) return;
+        setIfscInfo(info && info.BANK ? info : null);
+        if (info?.CITY && !city) setCity(info.CITY);
+        if (info?.STATE && !state) setState(info.STATE);
+      })
+      .catch(() => { if (active) setIfscInfo(null); })
+      .finally(() => { if (active) setIfscLoading(false); });
+    return () => { active = false; };
+  }, [shop, bankIfsc, city, state]);
+
   const pin = () => {
     if (!navigator.geolocation) return toast.error("Location isn't available on this device");
     setLocating(true);
@@ -132,14 +156,21 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
-  const ok = name.trim() && (!seller || (storeName.trim() && legalName.trim() && storeEmail.trim() && addressLine1.trim().length >= 4 && locality.trim() && city.trim() && state.trim() && pincode.trim().length >= 4 && panNumber.trim() && (!gstRegistered || gstin.trim()) && bankAccountName.trim() && bankAccountNumber.trim() && bankIfsc.trim() && spot && routeTermsAccepted));
+  const ok = name.trim() && (
+    thela
+      ? (storeName.trim() && (spot || locality.trim()))
+      : !shop || (storeName.trim() && legalName.trim() && storeEmail.trim() && addressLine1.trim().length >= 4 && locality.trim() && city.trim() && state.trim() && pincode.trim().length >= 4 && panNumber.trim() && (!gstRegistered || gstin.trim()) && bankAccountName.trim() && bankAccountNumber.trim() && bankIfsc.trim() && spot && routeTermsAccepted)
+  );
   return (
     <>
-      <Header onBack={onBack} title={seller ? (thela ? "Set up your street cart" : "Set up your shop") : "Complete your profile"} text={seller ? "Apply to serve buyers within 10 km. Your listing appears after verification." : "One last step so stores know who they're serving."} />
+      <Header onBack={onBack} title={thela ? "Set up your street cart" : shop ? "Set up your shop" : "Complete your profile"} text={thela ? "Go live on the neighborhood map and accept ₹5 item reservations with OTP." : shop ? "Apply to serve buyers within 10 km. Your listing appears after verification." : "One last step so stores know who they're serving."} />
       <div className="mt-6 space-y-3">
         <input data-testid="profile-name-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className={inputCls} />
         {seller && <input data-testid="store-name-input" value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={thela ? "Street cart name, e.g. Raju's Chaat" : "Shop name"} className={inputCls} />}
-        {seller && <>
+        {thela && (
+          <input value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Area / Street (e.g. Main Market, Guntakal)" className={inputCls} />
+        )}
+        {shop && <>
           <input data-testid="store-email-input" type="email" value={storeEmail} onChange={(e) => setStoreEmail(e.target.value)} placeholder="Store email" className={inputCls} />
           <input value={legalName} onChange={(e) => setLegalName(e.target.value)} placeholder="Legal business name" className={inputCls} />
           <input data-testid="store-address-input" value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} placeholder="Street address" className={inputCls} />
@@ -150,13 +181,17 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
             <input value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" placeholder="PIN code" className={inputCls} />
           </div>
         </>}
-        {seller && <>
+        {shop && <>
           <input value={panNumber} onChange={(e) => setPanNumber(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} placeholder="PAN" autoComplete="off" className={inputCls} />
           <label className="flex items-center gap-2 px-1 text-sm text-slate-700"><input type="checkbox" checked={gstRegistered} onChange={(e) => setGstRegistered(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />GST registered</label>
           {gstRegistered && <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15))} placeholder="GSTIN" autoComplete="off" className={inputCls} />}
           <input value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} placeholder="Bank account holder name" autoComplete="name" className={inputCls} />
           <input value={bankAccountNumber} onChange={(e) => setBankAccountNumber(e.target.value.replace(/\s/g, "").slice(0, 35))} placeholder="Bank account number" inputMode="numeric" autoComplete="off" className={inputCls} />
-          <input value={bankIfsc} onChange={(e) => setBankIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11))} placeholder="IFSC code" autoComplete="off" className={inputCls} />
+          <div>
+            <input value={bankIfsc} onChange={(e) => setBankIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11))} placeholder="IFSC code (auto-fills bank details)" autoComplete="off" className={inputCls} />
+            {ifscLoading && <p className="mt-1 px-1 text-xs text-slate-500">Looking up IFSC…</p>}
+            {ifscInfo && <p className="mt-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-800">{ifscInfo.BANK} · {ifscInfo.BRANCH}{ifscInfo.CITY ? `, ${ifscInfo.CITY}` : ""}</p>}
+          </div>
           <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={inputCls} aria-label="Business type">
             <option value="individual">Individual</option><option value="proprietorship">Proprietorship</option><option value="partnership">Partnership</option><option value="llp">LLP</option><option value="private_limited">Private limited</option><option value="public_limited">Public limited</option>
           </select>
@@ -167,13 +202,13 @@ const DetailsStep = ({ role, busy, user, onBack, onDone }) => {
             className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors ${spot ? "border-emerald-600/30 bg-emerald-50" : "border-dashed border-slate-300 bg-white hover:border-slate-900"}`}>
             <span className={`grid h-10 w-10 place-items-center rounded-xl ${spot ? "bg-emerald-600 text-white" : "bg-slate-900 text-white"}`}>{spot ? <Check className="h-5 w-5" /> : <LocateFixed className={`h-5 w-5 ${locating ? "animate-spin" : ""}`} />}</span>
             <span>
-              <span className="block text-sm font-semibold text-slate-900">{spot ? "Location pinned" : locating ? "Finding you…" : thela ? "Pin your service location" : "Pin my shop location"}</span>
-            <span className="block text-xs text-slate-500">{spot ? `${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}` : "Required for seller verification within the 10 km service area"}</span>
+              <span className="block text-sm font-semibold text-slate-900">{spot ? "Location pinned" : locating ? "Finding you…" : thela ? "Pin your live cart location" : "Pin my shop location"}</span>
+            <span className="block text-xs text-slate-500">{spot ? `${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}` : thela ? "Optional if you entered your area above" : "Required for seller verification within the 10 km service area"}</span>
             </span>
           </button>
         )}
         <Btn data-testid="profile-submit-btn" disabled={!ok || busy} onClick={() => onDone({ name: name.trim(), storeName: storeName.trim(), storeEmail: storeEmail.trim(), legalName: legalName.trim(), panNumber, gstRegistered, gstin, bankAccountName: bankAccountName.trim(), bankAccountNumber, bankIfsc, businessType, routeTermsAccepted, addressLine1: addressLine1.trim(), locality: locality.trim(), city: city.trim(), state: state.trim(), pincode: pincode.trim(), spot })} className="h-12 w-full">
-          {busy ? "Setting up…" : seller ? "Submit for verification" : thela ? "Create Thela account" : "Start exploring"}
+          {busy ? "Setting up…" : thela ? "Create Thela account" : shop ? "Submit for verification" : "Start exploring"}
         </Btn>
       </div>
     </>
@@ -280,7 +315,8 @@ export default function Login() {
         await api.acceptTnc({ role: user?.role || "customer", version: acceptedVersion }, token);
         const isNew = res?.is_new_user ?? res?.isNewUser ?? res?.new_user ?? !user?.name;
         signIn(token, user);
-        if (isNew || signup) { pending.current = user; setStep("role"); setBusy(false); return; }
+        const isCustomer = !user?.role || user.role === "customer";
+        if (isCustomer && (isNew || signup)) { pending.current = user; setStep("role"); setBusy(false); return; }
         toast.success("Welcome back");
         go(user);
       } catch (e) {
@@ -322,10 +358,25 @@ export default function Login() {
     }
     setBusy(true);
     try {
-      await api.updateProfile({ name });
       if (role === "thela") {
+        await api.updateProfile({ name: storeName || name });
         await api.setProfileRole("thela_vendor");
+        if (spot || locality) {
+          await api.updateThelaBroadcast?.({
+            isBroadcasting: true,
+            ...(spot ? { lat: spot.lat, lng: spot.lng } : {}),
+            ...(locality ? { area: locality } : {}),
+          }).catch(() => null);
+        }
+        const session = await api.session();
+        const profile = pickUser(session) || { ...pending.current, name: storeName || name, role: "thela_vendor" };
+        signIn(localStorage.getItem(TOKEN_KEY), { ...profile, role: "thela_vendor" });
+        toast.success("Thela workspace ready!");
+        go({ ...profile, role: "thela_vendor" });
+        setBusy(false);
+        return;
       }
+      await api.updateProfile({ name });
       const created = await api.createStore({
         businessName: storeName,
         legalName,
