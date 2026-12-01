@@ -68,7 +68,7 @@ export default function StoreMap({ center, stores, onBrowse }) {
   return (
     <div data-testid="store-map" className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
       <div className="h-[420px] sm:h-[480px]">
-        {MAPS_KEY ? <GoogleMap center={center} stores={stores} onPick={setPicked} /> : <><Radar center={center} stores={stores} onPick={setPicked} picked={picked} /><p role="alert" className="absolute inset-x-3 top-3 rounded-xl border border-amber-200 bg-white/95 px-3 py-2 text-xs leading-5 text-amber-800 shadow-card">Google Maps is not configured for this build. Add REACT_APP_GOOGLE_MAPS_KEY to the frontend build environment.</p></>}
+        {MAPS_KEY ? <GoogleMap center={center} stores={stores} onPick={setPicked} /> : <Radar center={center} stores={stores} onPick={setPicked} picked={picked} />}
       </div>
       {!pinned && <p className="absolute inset-x-0 top-4 mx-auto w-fit rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-card">No pinned locations yet</p>}
       {picked && (

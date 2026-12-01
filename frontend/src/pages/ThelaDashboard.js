@@ -438,7 +438,7 @@ export default function ThelaDashboard() {
         <div className="mt-6 space-y-5">
           <Panel title="Your Live Cart Map" meta={status?.isBroadcasting ? "Broadcasting within 10 km" : "Go live to appear to buyers"}>
             <div className="p-4">
-              <StoreMap center={mapCenter} stores={mapStores} onSelectStore={() => {}} />
+              <StoreMap center={mapCenter} stores={mapStores} onBrowse={() => setTab("stock")} />
             </div>
           </Panel>
 
