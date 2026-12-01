@@ -27,8 +27,30 @@ const UNITS = ["kg", "g", "piece", "dozen", "litre", "pack"];
 const CATEGORIES = ["Vegetables", "Fruits", "Groceries", "Snacks", "Beverages", "Dairy", "Other"];
 
 export default function ThelaDashboard() {
-  const { user, sessionError, retrySession } = useAuth();
+  const { user, updateUser, sessionError, retrySession } = useAuth();
   const [tab, setTab] = useState("reservations");
+  const [cartName, setCartName] = useState(user?.name || "");
+  const [savingName, setSavingName] = useState(false);
+
+  useEffect(() => {
+    if (user?.name) setCartName(user.name);
+  }, [user?.name]);
+
+  const handleSaveCartName = async (e) => {
+    e.preventDefault();
+    const clean = cartName.trim();
+    if (clean.length < 2 || savingName) return;
+    setSavingName(true);
+    try {
+      await api.updateProfile({ fullName: clean });
+      updateUser?.({ name: clean, fullName: clean, full_name: clean });
+      toast.success("Cart name updated across the app!");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const [status, setStatus] = useState(null);
   const [area, setArea] = useState("");
@@ -464,7 +486,21 @@ export default function ThelaDashboard() {
       )}
 
       {tab === "account" && (
-        <div className="mt-6">
+        <div className="mt-6 space-y-5">
+          <Panel title="Cart Display Name" meta="Shown to nearby customers on the map">
+            <form onSubmit={handleSaveCartName} className="flex flex-col gap-3 p-5 sm:flex-row">
+              <input
+                type="text"
+                value={cartName}
+                onChange={(e) => setCartName(e.target.value)}
+                placeholder="Your street cart name"
+                className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+              />
+              <button type="submit" disabled={savingName || cartName.trim().length < 2} className="h-11 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+                {savingName ? "Saving…" : "Save Name"}
+              </button>
+            </form>
+          </Panel>
           <AccountDeletionZone accountLabel="Thela account" />
         </div>
       )}
