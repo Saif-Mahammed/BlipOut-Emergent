@@ -13,8 +13,9 @@ import { toast } from "sonner";
 
 export const Logo = () => {
   const { role } = useAuth();
+  const homePath = role === "thela_vendor" ? "/thela" : role === "store_owner" ? "/store" : role === "admin" ? "/admin" : "/shop";
   return (
-    <Link to={["store_owner", "thela_vendor"].includes(role) ? "/store" : "/shop"} data-testid="logo-link" className="notranslate flex shrink-0 items-center gap-2">
+    <Link to={homePath} data-testid="logo-link" className="notranslate flex shrink-0 items-center gap-2">
       <img src="/blipout-twa-192.png" alt="" className="h-8 w-8 rounded-lg object-cover" />
       <span className="hidden font-display text-lg font-semibold tracking-tight text-slate-900 sm:inline">BlipOut</span>
     </Link>
@@ -64,10 +65,11 @@ const AccountMenu = () => {
         <DropdownMenuLabel className="truncate text-xs font-normal text-slate-500">{label}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {!(["store_owner", "thela_vendor"].includes(role)) && <DropdownMenuItem data-testid="menu-orders" onClick={() => nav("/orders")}>Orders</DropdownMenuItem>}
-        {(["store_owner", "thela_vendor", "admin"].includes(role)) && <DropdownMenuItem data-testid="menu-store-console" onClick={() => nav("/store")}>Store Console</DropdownMenuItem>}
+        {role === "thela_vendor" && <DropdownMenuItem data-testid="menu-thela-console" onClick={() => nav("/thela")}>Thela Workspace</DropdownMenuItem>}
+        {(["store_owner", "admin"].includes(role)) && <DropdownMenuItem data-testid="menu-store-console" onClick={() => nav("/store")}>Store Console</DropdownMenuItem>}
         {role === "admin" && <DropdownMenuItem data-testid="menu-admin" onClick={() => nav("/admin")}>Admin</DropdownMenuItem>}
         <DropdownMenuItem data-testid="menu-edit-name" onClick={() => { setNameDraft(user?.name || ""); setNameOpen(true); }}>Edit name</DropdownMenuItem>
-        {!(["store_owner", "thela_vendor"].includes(role)) && <DropdownMenuItem data-testid="menu-account" onClick={() => nav("/account")}>Account</DropdownMenuItem>}
+        <DropdownMenuItem data-testid="menu-account" onClick={() => nav("/account")}>Account settings</DropdownMenuItem>
         <DropdownMenuItem data-testid="menu-signout" onClick={() => { signOut(); nav("/"); }} className="text-rose-600">Sign out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
