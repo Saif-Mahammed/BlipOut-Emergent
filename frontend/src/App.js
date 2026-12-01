@@ -32,7 +32,7 @@ const ScrollTop = () => {
   return null;
 };
 
-const Chrome = ({ children }) => (["/", "/thela"].includes(useLocation().pathname) ? null : children);
+const Chrome = ({ children }) => (useLocation().pathname === "/" ? null : children);
 
 const RoleRoute = ({ allow, loginTo, children }) => {
   const { role, loading, isAuthed, sessionError, retrySession } = useAuth();
