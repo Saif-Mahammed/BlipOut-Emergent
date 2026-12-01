@@ -30,7 +30,7 @@ const ROLE_LABELS = {
 };
 
 export default function Account() {
-  const { isAuthed, loading, user, role, signOut, retrySession } = useAuth();
+  const { isAuthed, loading, user, role, signOut, updateUser } = useAuth();
   const { wallet, setTopupOpen, location, setLocationOpen } = useShop();
   const nav = useNavigate();
 
@@ -62,7 +62,7 @@ export default function Account() {
         name: fullName.trim(),
         ...(email.trim() ? { email: email.trim() } : {}),
       });
-      retrySession?.();
+      updateUser({ name: fullName.trim(), fullName: fullName.trim(), ...(email.trim() ? { email: email.trim() } : {}) });
       toast.success("Account settings saved.");
     } catch (error) {
       toast.error(errorMessage(error));

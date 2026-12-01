@@ -36,7 +36,7 @@ export const toProduct = (p = {}) => ({
   name: p.name ?? p.title ?? "Product",
   price: num(p.price ?? p.selling_price ?? p.sale_price) ?? 0,
   mrp: num(p.mrp ?? p.compare_price ?? p.comparePrice ?? p.compare_at_price),
-  image: p.image ?? p.image_url ?? p.images?.[0] ?? null,
+  image: p.image ?? p.image_url ?? p.imageUrl ?? p.images?.[0] ?? null,
   unit: p.unit ?? p.size ?? p.quantity_label ?? null,
   stockQty: num(p.stock_qty ?? p.stockQty ?? p.stock) ?? 0,
   category: p.category?.name ?? p.category ?? null,

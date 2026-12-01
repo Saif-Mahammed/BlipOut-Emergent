@@ -108,15 +108,17 @@ const LeafletStreetMap = ({ center, stores, onPick }) => {
   );
 };
 
-export default function StoreMap({ center, stores, onBrowse }) {
+export default function StoreMap({ center, stores, onBrowse, mapProvider = "google" }) {
   const [picked, setPicked] = useState(null);
   const pinned = stores.filter((s) => s.lat != null).length;
   return (
     <div data-testid="store-map" className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
       <div className="h-[420px] sm:h-[480px]">
-        {MAPS_KEY
-          ? <GoogleMap center={center} stores={stores} onPick={setPicked} />
-          : <LeafletStreetMap center={center} stores={stores} onPick={setPicked} />}
+        {mapProvider === "leaflet"
+          ? <LeafletStreetMap center={center} stores={stores} onPick={setPicked} />
+          : MAPS_KEY
+            ? <GoogleMap center={center} stores={stores} onPick={setPicked} />
+            : <div role="alert" className="flex h-full items-center justify-center bg-slate-50 px-6 text-center text-sm text-slate-600">Google Maps is not configured. Add a browser-restricted Maps key to load this map.</div>}
       </div>
       {!pinned && (
         <p className="pointer-events-none absolute inset-x-0 top-4 z-[400] mx-auto w-fit rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-600 shadow-card">

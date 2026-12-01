@@ -18,7 +18,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { api, errorMessage } from "@/lib/api";
 import { Shell, Kpi, Panel, SubTabs, when } from "@/components/Dash";
-import { EmptyState, ErrorState } from "@/components/Primitives";
+import { EmptyState, ErrorState, Img } from "@/components/Primitives";
 import ThelaPin from "@/components/store/ThelaPin";
 import StoreMap from "@/components/StoreMap";
 import AccountDeletionZone from "@/components/AccountDeletionZone";
@@ -411,6 +411,7 @@ export default function ThelaDashboard() {
               <div className="divide-y divide-slate-100">
                 {items.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                    <Img src={item.imageUrl || item.image_url || item.image} name={item.name} className="h-14 w-14 shrink-0 rounded-xl" />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-slate-900">{item.name}</p>
                       <p className="mt-0.5 text-sm text-slate-500">

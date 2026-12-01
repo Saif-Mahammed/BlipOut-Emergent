@@ -34,9 +34,9 @@ const AccountMenu = () => {
     if (name.length < 2 || savingName) return;
     setSavingName(true);
     try {
-      await api.updateProfile({ fullName: name });
+      const saved = await api.updateProfile({ fullName: name });
       const session = await api.session().catch(() => null);
-      updateUser(pickUser(session) || { name, fullName: name });
+      updateUser({ ...(pickUser(session) || pickUser(saved) || {}), name, fullName: name });
       setNameOpen(false);
       toast.success("Name updated");
     } catch (error) {

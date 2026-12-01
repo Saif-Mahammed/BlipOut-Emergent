@@ -2,6 +2,12 @@
 const path = require("path");
 require("dotenv").config();
 
+// Keep the existing browser Maps credential usable when this CRA frontend is
+// built in an environment that provides the shared Vite variable.
+if (!process.env.REACT_APP_GOOGLE_MAPS_KEY && process.env.VITE_GOOGLE_MAPS_API_KEY) {
+  process.env.REACT_APP_GOOGLE_MAPS_KEY = process.env.VITE_GOOGLE_MAPS_API_KEY;
+}
+
 // Check if we're in development/preview mode (not production build)
 // Craco sets NODE_ENV=development for start, NODE_ENV=production for build
 const isDevServer = process.env.NODE_ENV !== "production";
