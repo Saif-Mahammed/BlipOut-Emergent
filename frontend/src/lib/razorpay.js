@@ -29,6 +29,9 @@ export async function openRazorpay(order, { user, description }) {
       modal: { ondismiss: () => settle(reject, new Error("Payment cancelled")) },
     });
     rz.on("payment.failed", (r) => settle(reject, new Error(r?.error?.description || "Payment failed")));
+    if (typeof document !== "undefined" && document.body) {
+      document.body.style.pointerEvents = "";
+    }
     try { rz.open(); }
     catch (error) { settle(reject, new Error(error?.message || "Secure checkout could not open. Please try again.")); }
   });

@@ -27,6 +27,8 @@ export default function TopupModal() {
       const res = await api.topupWallet({ amount: amountPaise / 100 });
       const order = res?.razorpay_order || res?.order || res;
       if (!(order?.id || order?.order_id || order?.razorpay_order_id)) throw new Error("Razorpay did not return a payment order. Your wallet was not changed.");
+      setTopupOpen(false);
+      await new Promise((resolve) => window.setTimeout(resolve, 350));
       const pay = await openRazorpay(order, { user, description: `Wallet top-up ${inr(amountPaise / 100)}` });
       await api.verifyRazorpay({ ...pay, purpose: "wallet_topup", amount: amountPaise / 100 });
       await refreshWallet();

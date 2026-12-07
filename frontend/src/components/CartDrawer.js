@@ -138,6 +138,8 @@ export default function CartDrawer() {
         const quote = await api.previewOrder(input);
         const order = await api.createRazorpayOrder({ amount: quote.grandTotal, storeId: group.storeId, transferAmount: quote.storePayoutAmount });
         setBusy("checkout");
+        setCartOpen(false);
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
         const payment = await openRazorpay(order, { user, description: `${group.storeName} order` });
         paymentCapturedForCurrentGroup = true;
         setBusy("saving");
@@ -187,7 +189,7 @@ export default function CartDrawer() {
 
   return (
     <Sheet open={cartOpen} onOpenChange={setCartOpen}>
-      <SheetContent data-testid="cart-drawer" className="flex w-full flex-col gap-0 border-slate-200 bg-slate-50 p-0 sm:max-w-md">
+      <SheetContent data-testid="cart-drawer" className="flex h-[100dvh] max-h-[100dvh] w-full flex-col gap-0 border-slate-200 bg-slate-50 p-0 sm:max-w-md">
         <SheetHeader className="border-b border-slate-200 bg-white px-5 py-4 text-left">
           <SheetTitle className="text-lg font-semibold tracking-tight text-slate-900">Cart</SheetTitle>
           <SheetDescription className="text-slate-500">{groups.length ? `${groups.length} ${groups.length === 1 ? "store" : "stores"}` : "No items yet"}</SheetDescription>
@@ -196,10 +198,10 @@ export default function CartDrawer() {
           <div className="flex flex-1 flex-col justify-center p-5"><EmptyState testid="cart-empty" title="Your cart is empty" text="Add products from stores near you." /></div>
         ) : (
           <>
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
               {groups.map((g) => <Group key={g.storeId} g={g} setQty={setQty} mode={modeOf(g)} setMode={(m) => setModes((s) => ({ ...s, [g.storeId]: m }))} />)}
             </div>
-            <div className="space-y-2.5 border-t border-slate-200 bg-white p-4">
+            <div className="shrink-0 space-y-2.5 border-t border-slate-200 bg-white p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
               <p className="text-center text-[11px] text-slate-500">By placing an order, you agree to the <Link to="/terms" className="underline">Terms</Link> and <Link to="/refunds" className="underline">Refund Policy</Link>.</p>
               {isAuthed && quotesReady && <div data-testid="checkout-fee-breakdown" className="space-y-1 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
                 {quoteState.quotes.map((quote, index) => <div key={groups[index].storeId} className="space-y-1 border-b border-slate-200 pb-2 last:border-0 last:pb-0">
