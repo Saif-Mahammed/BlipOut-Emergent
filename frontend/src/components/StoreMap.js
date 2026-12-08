@@ -1,75 +1,132 @@
 import { useEffect, useRef, useState } from "react";
-import { MapPin, Radio, Store, Navigation } from "lucide-react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { Navigation } from "lucide-react";
 import { loadMaps, MAPS_KEY } from "@/lib/maps";
 import { directionsUrl, VendorBadge, OpenBadge, FavButton } from "@/components/Cards";
 import { SpecialsStrip } from "@/components/Specials";
 
 const GoogleMap = ({ center, stores, onPick }) => {
   const el = useRef(null);
+  const [error, setError] = useState("");
   useEffect(() => {
-    let markers = [];
+    let active = true;
+    const mapObjects = [];
     loadMaps().then((g) => {
-      if (!el.current) return;
+      if (!active || !el.current) return;
       const map = new g.maps.Map(el.current, { center, zoom: 13, disableDefaultUI: true, zoomControl: true, clickableIcons: false,
         styles: [{ stylers: [{ saturation: -60 }] }, { featureType: "poi", stylers: [{ visibility: "off" }] }] });
-      new g.maps.Circle({ map, center, radius: 10000, strokeColor: "#1C1915", strokeOpacity: 0.3, strokeWeight: 1, fillColor: "#F09A2A", fillOpacity: 0.05 });
-      new g.maps.Marker({ map, position: center, icon: { path: g.maps.SymbolPath.CIRCLE, scale: 7, fillColor: "#1C1915", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
-      markers = stores.filter((s) => s.lat != null).map((s) => {
+      mapObjects.push(new g.maps.Circle({ map, center, radius: 10000, strokeColor: "#1C1915", strokeOpacity: 0.3, strokeWeight: 1, fillColor: "#F09A2A", fillOpacity: 0.05 }));
+      mapObjects.push(new g.maps.Marker({ map, position: center, icon: { path: g.maps.SymbolPath.CIRCLE, scale: 7, fillColor: "#1C1915", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } }));
+      stores.filter((s) => s.lat != null && s.lng != null).forEach((s) => {
         const m = new g.maps.Marker({ map, position: { lat: s.lat, lng: s.lng }, title: s.name,
           icon: { path: g.maps.SymbolPath.CIRCLE, scale: 11, fillColor: s.vendorType === "thela" ? "#F09A2A" : "#1C1915", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
         m.addListener("click", () => onPick(s));
-        if (s.route?.length > 1) markers.push(new g.maps.Polyline({ map, path: [...s.route, { lat: s.lat, lng: s.lng }], strokeColor: "#F09A2A", strokeOpacity: 0.85, strokeWeight: 3, icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3 }, offset: "0", repeat: "12px" }] }));
-        return m;
+        mapObjects.push(m);
+        if (s.route?.length > 1) mapObjects.push(new g.maps.Polyline({ map, path: [...s.route, { lat: s.lat, lng: s.lng }], strokeColor: "#F09A2A", strokeOpacity: 0.85, strokeWeight: 3, icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3 }, offset: "0", repeat: "12px" }] }));
       });
-    });
-    return () => markers.forEach((m) => m.setMap(null));
+      setError("");
+    }).catch((cause) => { if (active) setError(cause.message || "Google Maps could not load."); });
+    return () => { active = false; mapObjects.forEach((object) => object.setMap(null)); };
   }, [center, stores, onPick]);
-  return <div ref={el} className="h-full w-full" />;
+  return <><div ref={el} className="h-full w-full" />{error && <div role="alert" className="absolute inset-x-3 top-3 rounded-xl border border-rose-200 bg-white/95 px-3 py-2 text-xs leading-5 text-rose-700 shadow-card">{error}</div>}</>;
 };
 
-const Radar = ({ center, stores, onPick, picked }) => {
-  const cos = Math.cos((center.lat * Math.PI) / 180);
-  const pos = (s) => ({
-    left: `${50 + Math.max(-46, Math.min(46, (((s.lng - center.lng) * 111.32 * cos) / 10) * 46))}%`,
-    top: `${50 - Math.max(-46, Math.min(46, (((s.lat - center.lat) * 110.57) / 10) * 46))}%`,
-  });
+const LeafletStreetMap = ({ center, stores, onPick }) => {
+  const el = useRef(null);
+  const mapRef = useRef(null);
+
+  useEffect(() => {
+    if (!el.current) return undefined;
+    const map = L.map(el.current, {
+      center: [center.lat, center.lng],
+      zoom: 14,
+      zoomControl: true,
+      attributionControl: false,
+    });
+    mapRef.current = map;
+
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      maxZoom: 19,
+      subdomains: "abcd",
+    }).addTo(map);
+
+    L.circle([center.lat, center.lng], {
+      radius: 10000,
+      color: "#4f46e5",
+      weight: 1.5,
+      opacity: 0.35,
+      fillColor: "#4f46e5",
+      fillOpacity: 0.04,
+      dashArray: "6 6",
+    }).addTo(map);
+
+    const userIcon = L.divIcon({
+      className: "",
+      html: `<div style="width:16px;height:16px;border-radius:9999px;background:#0f172a;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(15,23,42,0.35);"></div>`,
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+    });
+    L.marker([center.lat, center.lng], { icon: userIcon }).addTo(map);
+
+    stores.filter((s) => s.lat != null && s.lng != null).forEach((s) => {
+      const isThela = s.vendorType === "thela";
+      const pinColor = isThela ? "#4f46e5" : "#0f172a";
+      const badgeText = isThela ? "T" : "S";
+      const markerIcon = L.divIcon({
+        className: "",
+        html: `<div style="position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:9999px;background:${pinColor};color:#fff;font-weight:700;font-size:12px;border:3px solid #ffffff;box-shadow:0 4px 12px rgba(15,23,42,0.28);cursor:pointer;">${badgeText}</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+      });
+      const marker = L.marker([s.lat, s.lng], { icon: markerIcon, title: s.name }).addTo(map);
+      marker.on("click", () => onPick(s));
+
+      if (s.route?.length > 1) {
+        L.polyline([...s.route.map((p) => [p.lat, p.lng]), [s.lat, s.lng]], {
+          color: "#4f46e5",
+          weight: 3,
+          opacity: 0.8,
+          dashArray: "6 6",
+        }).addTo(map);
+      }
+    });
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, [center.lat, center.lng, stores, onPick]);
+
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#FBF8F3]">
-      <svg className="absolute inset-0 h-full w-full opacity-70" aria-hidden><defs><pattern id="radar-grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#E7E0D5" /></pattern></defs><rect width="100%" height="100%" fill="url(#radar-grid)" /></svg>
-      <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-        {stores.filter((s) => s.route?.length > 1).map((s) => {
-          const pts = [...s.route, s].map((p) => pos(p)).map((p) => `${p.left.replace("%", "")},${p.top.replace("%", "")}`).join(" ");
-          return <svg key={s.id} viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full overflow-visible"><polyline data-testid={`route-${s.id}`} points={pts} fill="none" stroke="#F09A2A" strokeWidth="2.5" strokeDasharray="6 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="route-dash" /></svg>;
-        })}
-      </svg>
-      {stores.flatMap((s) => (s.route || []).map((p, i) => <span key={`${s.id}-${i}`} style={pos(p)} className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-400 ring-2 ring-white" />))}
-      {[92, 62, 32].map((d) => <div key={d} className="absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-300" style={{ height: `${d}%` }} />)}
-      <span className="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-slate-900 text-white ring-[6px] ring-white shadow-card-hover"><MapPin className="h-4 w-4" /></span>
-      {stores.filter((s) => s.lat != null).map((s) => (
-        <button key={s.id} data-testid={`map-pin-${s.id}`} onClick={() => onPick(s)} style={pos(s)}
-          className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform hover:scale-110 ${picked?.id === s.id ? "z-10 scale-110" : ""}`} aria-label={s.name}>
-          <span className={`relative grid h-9 w-9 place-items-center rounded-full ring-4 ring-white shadow-card ${s.vendorType === "thela" ? "bg-indigo-400 text-slate-900" : "bg-slate-900 text-white"}`}>
-            {s.vendorType === "thela" && <span className="live-ping absolute inset-0 rounded-full bg-indigo-400/50" />}
-            {s.vendorType === "thela" ? <Radio className="relative h-4 w-4" /> : <Store className="h-4 w-4" />}
-          </span>
-        </button>
-      ))}
-      <span className="absolute bottom-3 left-3 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-card">10 km radius</span>
+    <div className="relative h-full w-full">
+      <div ref={el} className="h-full w-full z-0" />
+      <span className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-card">
+        10 km radius
+      </span>
     </div>
   );
 };
 
-export default function StoreMap({ center, stores, onBrowse }) {
+export default function StoreMap({ center, stores, onBrowse, mapProvider = "google" }) {
   const [picked, setPicked] = useState(null);
   const pinned = stores.filter((s) => s.lat != null).length;
   return (
     <div data-testid="store-map" className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
       <div className="h-[420px] sm:h-[480px]">
-        {MAPS_KEY ? <GoogleMap center={center} stores={stores} onPick={setPicked} /> : <Radar center={center} stores={stores} onPick={setPicked} picked={picked} />}
+        {mapProvider === "leaflet"
+          ? <LeafletStreetMap center={center} stores={stores} onPick={setPicked} />
+          : MAPS_KEY
+            ? <GoogleMap center={center} stores={stores} onPick={setPicked} />
+            : <div role="alert" className="flex h-full items-center justify-center bg-slate-50 px-6 text-center text-sm text-slate-600">Google Maps is not configured. Add a browser-restricted Maps key to load this map.</div>}
       </div>
-      {!pinned && <p className="absolute inset-x-0 top-4 mx-auto w-fit rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-card">No pinned locations yet</p>}
+      {!pinned && (
+        <p className="pointer-events-none absolute inset-x-0 top-4 z-[400] mx-auto w-fit rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-600 shadow-card">
+          No pinned locations yet
+        </p>
+      )}
       {picked && (
-        <div data-testid="map-card" className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3.5 shadow-card-hover backdrop-blur animate-in fade-in slide-in-from-bottom-2 duration-300 sm:left-auto sm:w-96">
+        <div data-testid="map-card" className="absolute inset-x-3 bottom-3 z-[500] flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3.5 shadow-card-hover backdrop-blur animate-in fade-in slide-in-from-bottom-2 duration-300 sm:left-auto sm:w-96">
           {picked.image && <img src={picked.image} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />}
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-slate-900">{picked.name}</p>

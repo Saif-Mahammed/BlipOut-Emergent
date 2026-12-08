@@ -4,6 +4,7 @@ import { ScanLine, Camera, Loader2, Sparkles, RotateCcw } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api, errorMessage } from "@/lib/api";
+import { prepareProductImage } from "@/lib/product-image";
 import { Btn } from "@/components/Primitives";
 
 const cls = "h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-slate-400 focus:bg-white";
@@ -11,33 +12,53 @@ const FIELDS = [["name", "Product name", 2], ["brand", "Brand", 1], ["category",
 
 export default function ScanProduct({ storeId, open, onOpenChange, onCreated }) {
   const input = useRef(null);
+  const photoUrl = useRef(null);
   const [photo, setPhoto] = useState(null);
+  const [imageFile, setImageFile] = useState(null);
   const [f, setF] = useState(null);
+  const [draftId, setDraftId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const reset = () => { setPhoto(null); setF(null); };
+  const reset = () => {
+    if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
+    photoUrl.current = null;
+    setPhoto(null); setImageFile(null); setF(null); setDraftId(null);
+  };
 
   const scan = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) return toast.error("Photo must be under 8 MB");
-    setPhoto(URL.createObjectURL(file)); setF(null); setBusy(true);
+    if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
+    photoUrl.current = URL.createObjectURL(file);
+    setPhoto(photoUrl.current);
+    setImageFile(null); setF(null); setDraftId(null); setBusy(true);
     try {
-      const d = await api.aiScanProduct(file, storeId);
-      const p = d?.product ?? d ?? {};
-      setF({ name: p.name ?? "", brand: p.brand ?? "", category: p.category ?? "", unit: p.unit ?? p.size ?? "", barcode: p.barcode ?? "", price: String(p.price ?? p.mrp ?? ""), mrp: String(p.mrp ?? ""), stock: String(p.stock ?? 10), description: p.description ?? "", image_url: p.image_url ?? "", in_stock: true, confidence: p.confidence ?? null });
+      const preparedImage = await prepareProductImage(file);
+      setImageFile(preparedImage);
+      const d = await api.aiScanProduct(preparedImage, storeId);
+      const p = d?.scan ?? {};
+      setDraftId(d?.id || d?.product?.id || null);
+      setF({ name: p.name ?? d.name ?? "", brand: p.brand ?? "", category: p.category ?? "", unit: p.unit ?? p.size ?? d.unit ?? "unit", barcode: p.barcode ?? d.barcode ?? "", price: String(p.price_suggestion_inr ?? p.mrp_inr ?? d.price ?? ""), mrp: String(p.mrp_inr ?? d.compare_price ?? ""), stock: "1", description: p.description ?? d.description ?? "", image_url: "", in_stock: true, confidence: p.confidence ?? null });
       toast.success("Blip AI filled in the details — check and add");
-    } catch (err) { toast.error(errorMessage(err)); setPhoto(null); }
+    } catch (err) { toast.error(err.response ? errorMessage(err) : err.message); reset(); }
     setBusy(false);
   };
 
   const add = async () => {
     setBusy(true);
     try {
-      const { confidence, ...body } = f;
-      await api.createProduct({ ...body, store_id: storeId, price: Number(f.price), mrp: f.mrp ? Number(f.mrp) : null, stock: Number(f.stock || 0), source: "ai_scan" });
+      const { confidence, in_stock: inStock, ...body } = f;
+      if (!draftId) throw new Error("The scanned draft is missing. Scan the product again.");
+      const price = Number(f.price);
+      const stockQty = Number(f.stock);
+      if (!Number.isFinite(price) || price <= 0) throw new Error("Enter a valid product price greater than ₹0.");
+      if (!Number.isInteger(stockQty) || stockQty < 0 || (inStock && stockQty < 1)) throw new Error("Enter at least 1 item in stock, or switch In stock off.");
+      if (imageFile) await api.uploadProductImage(draftId, imageFile);
+      const productName = f.brand.trim() && !f.name.toLowerCase().includes(f.brand.trim().toLowerCase()) ? `${f.brand.trim()} ${f.name.trim()}` : f.name.trim();
+      const description = [f.description.trim(), f.category.trim() ? `Category: ${f.category.trim()}` : ""].filter(Boolean).join("\n");
+      await api.updateProduct(draftId, { ...body, name: productName, description, price, comparePrice: f.mrp ? Number(f.mrp) : undefined, stockQty: inStock ? stockQty : 0, isActive: true });
       toast.success(`${f.name} added to inventory`); reset(); onCreated();
-    } catch (e) { toast.error(errorMessage(e)); }
+    } catch (e) { toast.error(e.response ? errorMessage(e) : e.message); }
     setBusy(false);
   };
 
@@ -58,7 +79,7 @@ export default function ScanProduct({ storeId, open, onOpenChange, onCreated }) 
             <span className="text-sm font-semibold">{busy && !f ? "Blip AI is reading the pack…" : photo ? "Scan again" : "Tap to open camera"}</span>
           </span>
         </button>
-        <input ref={input} data-testid="scan-file-input" type="file" accept="image/*" capture="environment" className="hidden" onChange={scan} />
+        <input ref={input} data-testid="scan-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" className="hidden" onChange={scan} />
         {f && (
           <div data-testid="scan-result" className="space-y-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700"><Sparkles className="h-3.5 w-3.5" />Auto-filled{f.confidence != null ? ` · ${Math.round(f.confidence * 100)}% sure` : ""} — edit anything</p>

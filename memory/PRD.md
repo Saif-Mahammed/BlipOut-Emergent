@@ -43,3 +43,4 @@ See API_CONTRACT.md.
 - AI: Blip AI chatbot (session-based, /api/ai/chat), AI auto-cancel countdown + customer cancel + store Decline with auto-refund, AI refund requests with instant decision UI
 - Single-scan product registration (camera → /api/ai/scan-product → editable form → add to inventory)
 - Backend how-to for all of it: /app/memory/BACKEND_SPEC.md
+- Bulk shelf scan (/api/ai/scan-shelf → editable multi-row list → add selected)

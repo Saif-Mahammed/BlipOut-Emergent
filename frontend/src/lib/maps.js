@@ -1,11 +1,33 @@
 import { loadScript } from "@/lib/api";
 
 export const MAPS_KEY = process.env.REACT_APP_GOOGLE_MAPS_KEY;
+let mapsPromise;
 
-export const loadMaps = () =>
-  MAPS_KEY
-    ? loadScript(`https://maps.googleapis.com/maps/api/js?key=${MAPS_KEY}&libraries=places`).then(() => window.google)
-    : Promise.reject(new Error("Google Maps key missing"));
+export const loadMaps = () => {
+  if (!MAPS_KEY) return Promise.reject(new Error("Google Maps key missing"));
+  if (window.google?.maps?.Map) return Promise.resolve(window.google);
+  if (mapsPromise) return mapsPromise;
+
+  mapsPromise = new Promise((resolve, reject) => {
+    const previousAuthFailure = window.gm_authFailure;
+    window.gm_authFailure = () => {
+      try { previousAuthFailure?.(); }
+      finally { reject(new Error("Google Maps rejected this key. Check API access, billing, and website restrictions.")); }
+    };
+
+    loadScript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&libraries=places&v=weekly`)
+      .then(() => {
+        if (!window.google?.maps?.Map) throw new Error("Google Maps did not finish loading.");
+        resolve(window.google);
+      })
+      .catch(reject);
+  }).catch((error) => {
+    mapsPromise = null;
+    throw error;
+  });
+
+  return mapsPromise;
+};
 
 export const staticMap = (lat, lng, { zoom = 15, w = 640, h = 320 } = {}) =>
   MAPS_KEY && lat != null && lng != null

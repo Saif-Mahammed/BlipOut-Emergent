@@ -58,3 +58,10 @@ Full older contract: `API_CONTRACT.md`. This file covers the AI, cancellation, r
 
 ## 8. Already-wired endpoints (from the earlier rounds)
 Cover upload `POST /api/stores/:id/cover`, specials + route (`PATCH /api/stores/:id`), favourites, community, reviews — see `API_CONTRACT.md` "Added".
+
+## 9. Bulk shelf scan
+`POST /api/ai/scan-shelf` multipart: `photo`, `store_id` (allow up to 12 MB, may take up to 90 s)
+- Vision LLM lists EVERY distinct product visible on the shelf; also count the visible units as `stock`.
+- Response: `{ products: [{ name, brand, category, unit, barcode, mrp, price, stock, description, confidence, image_url? }] }`
+- Skip products the store already has (match by barcode or name+unit), or flag them as duplicates.
+- The UI then calls `POST /api/products` once per selected row with `source:"ai_shelf_scan"` (a `POST /api/products/bulk` is optional later).

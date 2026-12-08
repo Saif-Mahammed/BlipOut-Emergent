@@ -1,7 +1,7 @@
 import { useShop } from "@/context/ShopContext";
 
 const R = {
-  te: { lang: "te", badge: "Mana veedhi", label: "Andariki", greet: "Raandi", words: ["Mana veedhi, mana shops", "Dhaggara lo ne undi", "Ippude open", "Thela ekkada undo choodandi", "Raandi, konnandi", "Chala fresh, chala close"], community: "Mana veedhi talk" },
+  te: { lang: "te", badge: "Our neighborhood", label: "For everyone", greet: "Welcome", words: ["Local stores, close to home", "Nearby and easy to reach", "Open now", "Find a street cart nearby", "Welcome — shop locally", "Fresh products, close by"], community: "Local neighborhood updates" },
   ta: { lang: "ta", badge: "Namma theru", label: "Ellarukkum", greet: "Vaanga", words: ["Namma theru, namma kadai", "Pakkathula dhaan irukku", "Ippo open", "Vandi enga irukku paarunga", "Vaanga, vaangunga", "Romba fresh, romba pakkam"], community: "Namma theru talk" },
   kn: { lang: "kn", badge: "Namma ooru", label: "Ellarigu", greet: "Banni", words: ["Namma beedi, namma angadi", "Hattirane ide", "Eega open", "Gaadi elli ide nodi", "Banni, kolli", "Tumba fresh, tumba hattira"], community: "Namma ooru talk" },
   ml: { lang: "ml", badge: "Nammude naadu", label: "Ellavarkkum", greet: "Varoo", words: ["Nammude theruvu, nammude kada", "Aduthu thanne undu", "Ippo open aanu", "Thattukada evide ennu nokku", "Varoo, vaangoo", "Nalla fresh, nalla aduthu"], community: "Nammude naadu talk" },

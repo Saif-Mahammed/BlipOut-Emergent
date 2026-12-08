@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@/index.css";
 import App from "@/App";
+import { reportFrontendError } from "@/lib/api";
 
 // Keep React stable when Google Translate rewrites text nodes
 const rm = Node.prototype.removeChild;
@@ -20,10 +21,39 @@ const queryClient = new QueryClient({
 });
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
+window.addEventListener("error", (event) => {
+  reportFrontendError({ message: event.message, stack: event.error?.stack, source: "window-error" });
+});
+window.addEventListener("unhandledrejection", (event) => {
+  const reason = event.reason;
+  reportFrontendError({ message: reason?.message || String(reason || "Unhandled promise rejection"),
+    stack: reason?.stack, source: "unhandled-rejection" });
+});
+
+class AppErrorBoundary extends React.Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() { return { failed: true }; }
+
+  componentDidCatch(error) {
+    reportFrontendError({ message: error?.message || "React render failed", stack: error?.stack,
+      source: "react-error-boundary", severity: "critical" });
+  }
+
+  render() {
+    if (this.state.failed) return <main role="alert" className="mx-auto max-w-xl px-6 py-20 text-center text-slate-700">
+      <h1 className="text-xl font-semibold">We hit a snag</h1>
+      <p className="mt-2 text-sm">The issue has been reported. Reload the page to try again.</p>
+      <button type="button" onClick={() => window.location.reload()} className="mt-5 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Reload</button>
+    </main>;
+    return this.props.children;
+  }
+}
+
 root.render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <AppErrorBoundary><App /></AppErrorBoundary>
     </QueryClientProvider>
   </React.StrictMode>,
 );

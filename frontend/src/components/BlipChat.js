@@ -13,7 +13,7 @@ const newSession = () => `chat_${Date.now().toString(36)}${Math.random().toStrin
 const read = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } };
 
 const SUGGEST = {
-  customer: ["Which thelas are open near me?", "Cancel my last order", "Where's my refund?", "Find fresh curd nearby"],
+  customer: ["Which street carts are open near me?", "Cancel my last order", "Where's my refund?", "Find fresh curd nearby"],
   store_owner: ["How do I scan a product?", "Why was an order auto-cancelled?", "Post today's specials", "Pause my store for 1 hour"],
 };
 
@@ -47,7 +47,8 @@ export default function BlipChat() {
     setText(""); setMsgs((m) => [...m, { role: "user", text: msg }]); setBusy(true);
     try {
       const d = await api.aiChat({ session_id: session, message: msg, context: { page: pathname, role: role || "guest", lat: location?.lat ?? null, lng: location?.lng ?? null, region: region.lang } });
-      setMsgs((m) => [...m, { role: "ai", text: d?.reply ?? d?.message ?? "…", actions: d?.actions || [] }]);
+      if (d?.session_id) setSession(d.session_id);
+      setMsgs((m) => [...m, { role: "ai", text: d?.text ?? d?.reply ?? d?.message ?? "I couldn't prepare a reply just now. Please try again.", actions: d?.actions || [] }]);
     } catch (e) { setMsgs((m) => [...m, { role: "ai", error: true, text: errorMessage(e) }]); }
     setBusy(false);
   };
@@ -61,8 +62,8 @@ export default function BlipChat() {
         {!open && (
           <motion.button key="fab" data-testid="blipchat-open" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} whileTap={{ scale: 0.92 }}
             onClick={() => setOpen(true)} aria-label="Open Blip AI"
-            className={`fixed right-4 z-40 flex h-14 ${count ? "bottom-40 lg:bottom-28" : "bottom-24 lg:bottom-6"} items-center gap-2 rounded-full bg-slate-900 pl-4 pr-5 text-sm font-semibold text-white shadow-[0_18px_40px_-12px_rgba(15,23,42,.6)] hover:bg-slate-800 lg:right-6`}>
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-indigo-400 text-slate-900"><Sparkles className="h-4 w-4" /></span>Blip AI
+            className={`fixed right-3 z-30 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-slate-900 text-sm font-semibold text-white shadow-[0_18px_40px_-12px_rgba(15,23,42,.6)] hover:bg-slate-800 sm:h-14 sm:w-auto sm:pl-4 sm:pr-5 lg:right-6 ${["store_owner", "thela_vendor"].includes(role) ? "bottom-4 lg:bottom-6" : count ? "bottom-[9.5rem] lg:bottom-28" : "bottom-[5.25rem] lg:bottom-6"}`}>
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-indigo-400 text-slate-900"><Sparkles className="h-4 w-4" /></span><span className="hidden sm:inline">Blip AI</span>
           </motion.button>
         )}
       </AnimatePresence>

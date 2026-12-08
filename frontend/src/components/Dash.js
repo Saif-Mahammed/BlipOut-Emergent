@@ -7,7 +7,7 @@ import { Badge } from "@/components/Primitives";
 export const Shell = ({ title, subtitle, actions, children, testid }) => {
   const { isAuthed } = useAuth();
   return (
-    <div data-testid={testid} className="mx-auto max-w-7xl px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16">
+    <div data-testid={testid} className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pb-16">
       {!isAuthed && (
         <div data-testid="preview-notice" className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white shadow-card px-4 py-3 text-sm text-slate-600">
           <span>Preview mode. Sign in with the right account to load live data.</span>
@@ -26,11 +26,11 @@ export const Shell = ({ title, subtitle, actions, children, testid }) => {
   );
 };
 
-export const Kpi = ({ label, value, loading, testid, hint }) => (
-  <div data-testid={testid} className="rounded-2xl border border-slate-200 bg-white shadow-card p-5">
-    <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
-    {loading ? <Skeleton className="mt-3 h-8 w-24 rounded-lg bg-slate-200/70" /> : <div className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{value ?? "—"}</div>}
-    {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
+export const Kpi = ({ label, value, loading, testid, hint, className = "" }) => (
+  <div data-testid={testid} className={`${className} min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-5`}>
+    <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-500 sm:text-xs">{label}</p>
+    {loading ? <Skeleton className="mt-3 h-8 w-20 rounded-lg bg-slate-200/70" /> : <div className="mt-2 truncate text-xl font-semibold sm:text-2xl tabular-nums tracking-tight text-slate-900">{value ?? "—"}</div>}
+    {hint && <p className="mt-1 truncate text-xs text-slate-400">{hint}</p>}
   </div>
 );
 
@@ -56,9 +56,9 @@ export const Panel = ({ title, meta, children, testid }) => (
 export const KindBadge = ({ kind }) => <Badge tone="slate">{kind === "pickup" ? "Pickup" : "Delivery"}</Badge>;
 
 export const SubTabs = ({ tabs, value, onChange, prefix }) => (
-  <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+  <div role="tablist" className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_85%,transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]">
     {tabs.map(([k, l, n]) => (
-      <button key={k} data-testid={`${prefix}-${k}`} onClick={() => onChange(k)}
+      <button key={k} type="button" role="tab" aria-selected={value === k} data-testid={`${prefix}-${k}`} onClick={() => onChange(k)}
         className={`flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${value === k ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-600 hover:text-slate-900"}`}>
         {l}{n != null && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${value === k ? "bg-white/15" : "bg-slate-100"}`}>{n}</span>}
       </button>

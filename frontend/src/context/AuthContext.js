@@ -2,14 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { api, errorMessage, TOKEN_KEY } from "@/lib/api";
 import { pickUser } from "@/lib/normalize";
 
-export const ROLE_HOME = { customer: "/shop", store_owner: "/store", admin: "/admin" };
-export const navLinksFor = (role) => [
-  ["/shop", "Shop"],
-  ["/community", "Community"],
-  ["/orders", "Orders"],
-  ...(role === "store_owner" || role === "admin" ? [["/store", "Store Console"]] : []),
-  ...(role === "admin" ? [["/admin", "Admin"]] : []),
-];
+export const ROLE_HOME = { customer: "/shop", store_owner: "/store", thela_vendor: "/thela", admin: "/admin" };
+export const navLinksFor = (role) => role === "store_owner"
+  ? [["/store", "Store Console"]]
+  : role === "thela_vendor"
+    ? [["/thela", "Thela"]]
+  : [
+    ["/shop", "Shop"],
+    ["/community", "Community"],
+    ["/orders", "Orders"],
+  ];
 const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);
 
@@ -24,10 +26,11 @@ export function AuthProvider({ children }) {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
+    setSessionError(null);
   }, []);
 
   useEffect(() => {
-    if (!token) { setLoading(false); return; }
+    if (!token) { setUser(null); setSessionError(null); setLoading(false); return; }
     setLoading(true);
     setSessionError(null);
     api.session()
@@ -39,12 +42,20 @@ export function AuthProvider({ children }) {
   const signIn = (t, u) => {
     localStorage.setItem(TOKEN_KEY, t);
     setUser(u);
+    setSessionError(null);
     setToken(t);
   };
 
-  const role = user?.role || "customer";
+  const updateUser = (nextUser) => setUser((current) => {
+    const merged = current ? { ...current, ...nextUser } : nextUser;
+    if (!merged) return merged;
+    const resolvedName = nextUser?.name ?? nextUser?.fullName ?? nextUser?.full_name ?? merged.name;
+    return { ...merged, name: resolvedName, fullName: resolvedName, full_name: resolvedName };
+  });
+
+  const role = user?.role || (token ? null : "customer");
   return (
-    <Ctx.Provider value={{ token, user, loading, role, signIn, signOut, isAuthed: !!token, sessionError, retrySession: () => setTick((t) => t + 1) }}>
+    <Ctx.Provider value={{ token, user, loading, role, signIn, signOut, updateUser, isAuthed: !!token, sessionError, retrySession: () => setTick((t) => t + 1) }}>
       {children}
     </Ctx.Provider>
   );

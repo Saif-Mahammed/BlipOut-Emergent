@@ -26,7 +26,7 @@ const Composer = ({ onPost, area }) => {
   return (
     <div data-testid="community-composer" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
       <textarea data-testid="community-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={280} rows={3}
-        placeholder="Which thela has the best punugulu today? Any shop with fresh curd?" className="w-full resize-none bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
+        placeholder="Which street cart has the best snacks today? Which shop has fresh curd?" className="w-full resize-none bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
         <div className="flex gap-1.5">
           {KINDS.map(([k, l, Icon]) => (
@@ -66,12 +66,17 @@ export default function Community() {
   const { location, setLocationOpen } = useShop();
   const region = useRegion();
   const hasLoc = location?.lat != null;
-  const feed = useLoad(() => api.community({ lat: location.lat, lng: location.lng }).then((d) => asList(d, "posts").map(toPost)), [location?.lat, location?.lng], hasLoc, 15000);
+  const feed = useLoad(
+    () => api.community(hasLoc ? { lat: location.lat, lng: location.lng } : {}).then((d) => asList(d, "posts").map(toPost)),
+    [location?.lat, location?.lng, hasLoc],
+    true,
+    15000,
+  );
   const area = location?.label?.split(",")[0] || region.city || null;
 
   const post = async (body) => {
     try {
-      const d = await api.createPost({ ...body, lat: location.lat, lng: location.lng });
+      const d = await api.createPost({ ...body, ...(hasLoc ? { lat: location.lat, lng: location.lng } : {}) });
       feed.setData((x) => [toPost({ ...body, created_at: new Date().toISOString(), author_name: "You", ...(d?.post || d) }), ...(x || [])]);
       toast.success("Posted to your neighbourhood");
       return true;
@@ -88,22 +93,24 @@ export default function Community() {
       <p className="notranslate text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">{region.community}</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Your neighbourhood, talking.</h1>
       <p className="mt-2 text-sm text-slate-500">Tips, asks and deals from people within a few kilometres{area ? ` of ${area}` : ""}. Updates live.</p>
-      {!hasLoc ? (
-        <div className="mt-8"><EmptyState testid="community-no-location" title="Set your location to join" text="We show posts from people near you." action={<Btn data-testid="community-set-location" onClick={() => setLocationOpen(true)} className="mt-4"><MapPin className="h-4 w-4" />Set location</Btn>} /></div>
-      ) : (
-        <div className="mt-8 space-y-4">
-          {isAuthed ? <Composer onPost={post} area={area} /> : (
-            <div data-testid="community-signin" className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-              <p className="text-sm text-slate-600">Sign in to post and like.</p>
-              <Link to="/login" data-testid="community-signin-btn" className="inline-flex h-9 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800">Sign in</Link>
-            </div>
-          )}
-          {feed.loading ? <ListSkeleton rows={3} /> : feed.error ? <ErrorState testid="community-error" message={feed.error} onRetry={feed.reload} />
-            : !feed.data?.length ? <EmptyState testid="community-empty" title={`${region.greet}! Be the first to post`} text="Share a tip about your favourite thela or ask what's fresh today." />
-            : feed.data.map((p) => <PostCard key={p.id} p={p} onLike={like} />)}
-          {hasLoc && <p className="flex items-center justify-center gap-1.5 pt-2 text-xs text-slate-400"><Users className="h-3.5 w-3.5" />Be kind. Neighbours read this.</p>}
-        </div>
-      )}
+      <div className="mt-8 space-y-4">
+        {!hasLoc && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+            <p className="text-sm text-slate-600">Set your area to filter posts from neighbours within 10 km.</p>
+            <Btn data-testid="community-set-location" onClick={() => setLocationOpen(true)} className="h-9"><MapPin className="h-4 w-4" />Set location</Btn>
+          </div>
+        )}
+        {isAuthed ? <Composer onPost={post} area={area} /> : (
+          <div data-testid="community-signin" className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+            <p className="text-sm text-slate-600">Sign in to post and like.</p>
+            <Link to="/login" data-testid="community-signin-btn" className="inline-flex h-9 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800">Sign in</Link>
+          </div>
+        )}
+        {feed.loading ? <ListSkeleton rows={3} /> : feed.error ? <ErrorState testid="community-error" message={feed.error} onRetry={feed.reload} />
+          : !feed.data?.length ? <EmptyState testid="community-empty" title={`${region.greet}! Be the first to post`} text="Share a tip about your favourite street cart or ask what's fresh today." />
+          : feed.data.map((p) => <PostCard key={p.id} p={p} onLike={like} />)}
+        <p className="flex items-center justify-center gap-1.5 pt-2 text-xs text-slate-400"><Users className="h-3.5 w-3.5" />Be kind. Neighbours read this.</p>
+      </div>
     </div>
   );
 }

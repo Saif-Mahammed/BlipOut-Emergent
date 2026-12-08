@@ -1,9 +1,10 @@
-import { Star, Clock, Navigation, Store as StoreIcon, Bike, Heart } from "lucide-react";
+import { Clock, Navigation, Store as StoreIcon, Bike, Heart } from "lucide-react";
 import { Img, Badge, Stepper, LiveDot } from "@/components/Primitives";
 import { inr } from "@/lib/normalize";
 import { useShop } from "@/context/ShopContext";
 import { SpecialsStrip } from "@/components/Specials";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import StoreReviews, { RatingChip } from "@/components/StoreReviews";
 
 export const FavButton = ({ id, className = "" }) => {
@@ -20,13 +21,13 @@ export const FavButton = ({ id, className = "" }) => {
 export const FulfillmentBadge = ({ deliveryEnabled, testid }) => (
   <Badge tone={deliveryEnabled ? "slate" : "amber"} testid={testid}>
     {deliveryEnabled ? <Bike className="h-3 w-3" /> : <StoreIcon className="h-3 w-3" />}
-    {deliveryEnabled ? "Delivery & Pickup" : "Store Pickup Only"}
+    {deliveryEnabled ? "Store delivery · Pickup" : "Store pickup only"}
   </Badge>
 );
 
 export const VendorBadge = ({ type, testid }) =>
   type === "thela" ? (
-    <span data-testid={testid} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-indigo-300"><LiveDot color="bg-indigo-400" />Thela · Live Spot</span>
+    <span data-testid={testid} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-indigo-300"><LiveDot color="bg-indigo-400" />Street Cart · Live Location</span>
   ) : (
     <span data-testid={testid} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200"><StoreIcon className="h-3 w-3" />Shop</span>
   );
@@ -49,7 +50,7 @@ const COVERS = [
 const hash = (s = "") => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const initials = (n = "") => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "B";
 
-const StoreCover = ({ s }) => {
+export const StoreCover = ({ s }) => {
   const h = hash(s.id || s.name);
   return (
     <div className={`relative aspect-[16/9] w-full overflow-hidden bg-gradient-to-br ${COVERS[h % COVERS.length]}`}>
@@ -63,20 +64,20 @@ const StoreCover = ({ s }) => {
 
 export const directionsUrl = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
-export const StoreCard = ({ s, active, onBrowse }) => {
+export const StoreCard = ({ s }) => {
   const hasCoords = s.lat != null && s.lng != null;
   const [reviews, setReviews] = useState(false);
   return (
     <div data-testid={`store-card-${s.id}`}
-      className={`group flex w-72 shrink-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover sm:w-80 ${active ? "border-slate-900" : "border-slate-200"}`}>
+      className="group flex w-[min(18rem,80vw)] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover sm:w-80">
       <div className="relative">
-        <Img src={s.image} name={s.name} className="aspect-[16/9] w-full" fallback={<StoreCover s={s} />} />
+        <Link to={`/s/${s.id}`} aria-label={`Open ${s.name}`}><Img src={s.image} name={s.name} className="aspect-[16/9] w-full" fallback={<StoreCover s={s} />} /></Link>
         <span className="notranslate absolute -bottom-6 left-4 grid h-12 w-12 place-items-center rounded-xl border-[3px] border-white bg-slate-900 text-sm font-bold tracking-tight text-white shadow-card">{initials(s.name)}</span>
         <span className="absolute right-3 top-3"><OpenBadge open={s.isOpen} testid={`store-open-${s.id}`} /></span>
         <FavButton id={s.id} className="absolute left-3 top-3" />
       </div>
       <div className="flex flex-1 flex-col p-4 pt-8">
-        <p className="truncate text-[15px] font-semibold tracking-tight text-slate-900">{s.name}</p>
+        <Link to={`/s/${s.id}`} className="truncate text-[15px] font-semibold tracking-tight text-slate-900 hover:underline">{s.name}</Link>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           {s.distance != null && <span data-testid={`store-distance-${s.id}`} className="font-medium text-slate-700">{s.distance.toFixed(1)} km away</span>}
           {s.eta != null && <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{s.eta} min</span>}
@@ -86,6 +87,7 @@ export const StoreCard = ({ s, active, onBrowse }) => {
         <div className="mt-3 flex flex-wrap gap-1.5">
           <VendorBadge type={s.vendorType} testid={`store-vendor-${s.id}`} />
           <FulfillmentBadge deliveryEnabled={s.deliveryEnabled} testid={`store-fulfillment-${s.id}`} />
+          {s.isSponsored && <span data-testid={`store-sponsored-${s.id}`} className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/15">Sponsored</span>}
         </div>
         <SpecialsStrip s={s} testid={`store-specials-${s.id}`} />
         <div className="mt-auto grid pt-4 grid-cols-2 gap-2">
@@ -99,10 +101,10 @@ export const StoreCard = ({ s, active, onBrowse }) => {
               <Navigation className="h-4 w-4" />Get Directions
             </span>
           )}
-          <button data-testid={`store-browse-${s.id}`} onClick={onBrowse}
-            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold active:scale-[0.98] transition-[background-color,transform] ${active ? "border-slate-900 bg-slate-900/5 text-slate-900" : "border-slate-200 bg-slate-100 text-slate-900 hover:bg-slate-200"}`}>
-            <StoreIcon className="h-4 w-4" />{active ? "Browsing" : "Browse Store"}
-          </button>
+          <Link to={`/s/${s.id}`} data-testid={`store-browse-${s.id}`}
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 text-sm font-semibold text-slate-900 transition-[background-color,transform] hover:bg-slate-200 active:scale-[0.98]">
+            <StoreIcon className="h-4 w-4" />{s.vendorType === "thela" ? "View cart" : "Visit store"}
+          </Link>
         </div>
       </div>
       {reviews && <StoreReviews store={s} open={reviews} onOpenChange={setReviews} />}
@@ -113,18 +115,26 @@ export const StoreCard = ({ s, active, onBrowse }) => {
 export const ProductCard = ({ p, store }) => {
   const { cart, setQty } = useShop();
   const qty = cart[p.id]?.qty || 0;
+  const stockQty = Math.max(0, Math.floor(Number(p.stockQty) || 0));
+  const href = `/s/${p.storeId || store?.id}/p/${p.id}`;
+  useEffect(() => {
+    if (qty > stockQty) setQty(p, stockQty, store);
+  }, [p, qty, setQty, stockQty, store]);
   return (
     <div data-testid={`product-card-${p.id}`} className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-2.5 shadow-card transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover">
-      <Img src={p.image} name={p.name} className="aspect-square w-full rounded-xl" />
+      <Link to={href} data-testid={`product-link-${p.id}`} aria-label={p.name}><Img src={p.image} name={p.name} className="aspect-square w-full rounded-xl" /></Link>
       <div className="flex flex-1 flex-col px-1 pt-3">
-        <p className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-5 text-slate-900">{p.name}</p>
+        <Link to={href} className="line-clamp-2 min-h-[2.5rem] break-words text-sm font-medium leading-5 text-slate-900 hover:underline">{p.name}</Link>
         {p.unit && <p className="mt-0.5 text-xs text-slate-500">{p.unit}</p>}
+        <p data-testid={`product-stock-${p.id}`} className={`mt-1 text-xs ${stockQty > 0 ? "text-slate-500" : "font-medium text-rose-700"}`}>
+          {stockQty > 0 ? `${stockQty} available` : "Out of stock"}
+        </p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           <div>
             <p data-testid={`product-price-${p.id}`} className="text-sm font-semibold tabular-nums text-slate-900">{inr(p.price)}</p>
             {p.mrp > p.price && <p className="text-[11px] tabular-nums text-slate-400 line-through">{inr(p.mrp)}</p>}
           </div>
-          <Stepper qty={qty} disabled={!p.inStock} onChange={(q) => setQty(p, q, store)} testid={`product-${p.id}`} />
+          <Stepper qty={Math.min(qty, stockQty)} maxQty={stockQty} disabled={!p.inStock || stockQty < 1} onChange={(q) => setQty(p, q, store)} testid={`product-${p.id}`} />
         </div>
       </div>
     </div>
