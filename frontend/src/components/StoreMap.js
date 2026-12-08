@@ -2,13 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Navigation } from "lucide-react";
-import { loadMaps, MAPS_KEY } from "@/lib/maps";
+import { getMapsKey, loadMaps } from "@/lib/maps";
 import { directionsUrl, VendorBadge, OpenBadge, FavButton } from "@/components/Cards";
 import { SpecialsStrip } from "@/components/Specials";
 
-const GoogleMap = ({ center, stores, onPick }) => {
+const GoogleMap = ({ center, stores, onPick, onFallback }) => {
   const el = useRef(null);
-  const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     const mapObjects = [];
@@ -25,11 +24,10 @@ const GoogleMap = ({ center, stores, onPick }) => {
         mapObjects.push(m);
         if (s.route?.length > 1) mapObjects.push(new g.maps.Polyline({ map, path: [...s.route, { lat: s.lat, lng: s.lng }], strokeColor: "#F09A2A", strokeOpacity: 0.85, strokeWeight: 3, icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3 }, offset: "0", repeat: "12px" }] }));
       });
-      setError("");
-    }).catch((cause) => { if (active) setError(cause.message || "Google Maps could not load."); });
+    }).catch(() => { if (active) onFallback?.(); });
     return () => { active = false; mapObjects.forEach((object) => object.setMap(null)); };
-  }, [center, stores, onPick]);
-  return <><div ref={el} className="h-full w-full" />{error && <div role="alert" className="absolute inset-x-3 top-3 rounded-xl border border-rose-200 bg-white/95 px-3 py-2 text-xs leading-5 text-rose-700 shadow-card">{error}</div>}</>;
+  }, [center, stores, onPick, onFallback]);
+  return <div ref={el} className="h-full w-full" />;
 };
 
 const LeafletStreetMap = ({ center, stores, onPick }) => {
@@ -108,17 +106,25 @@ const LeafletStreetMap = ({ center, stores, onPick }) => {
   );
 };
 
-export default function StoreMap({ center, stores, onBrowse, mapProvider = "google" }) {
+export default function StoreMap({ center, stores = [], onBrowse, mapProvider }) {
   const [picked, setPicked] = useState(null);
+  const [useGoogle, setUseGoogle] = useState(false);
+  const safeCenter = center?.lat != null && center?.lng != null ? center : { lat: 13.6288, lng: 79.4192 };
   const pinned = stores.filter((s) => s.lat != null).length;
+
+  useEffect(() => {
+    if (mapProvider === "leaflet") { setUseGoogle(false); return undefined; }
+    let live = true;
+    getMapsKey().then((k) => { if (live && k) setUseGoogle(true); }).catch(() => null);
+    return () => { live = false; };
+  }, [mapProvider]);
+
   return (
     <div data-testid="store-map" className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
       <div className="h-[420px] sm:h-[480px]">
-        {mapProvider === "leaflet"
-          ? <LeafletStreetMap center={center} stores={stores} onPick={setPicked} />
-          : MAPS_KEY
-            ? <GoogleMap center={center} stores={stores} onPick={setPicked} />
-            : <div role="alert" className="flex h-full items-center justify-center bg-slate-50 px-6 text-center text-sm text-slate-600">Google Maps is not configured. Add a browser-restricted Maps key to load this map.</div>}
+        {useGoogle && mapProvider !== "leaflet"
+          ? <GoogleMap center={safeCenter} stores={stores} onPick={setPicked} onFallback={() => setUseGoogle(false)} />
+          : <LeafletStreetMap center={safeCenter} stores={stores} onPick={setPicked} />}
       </div>
       {!pinned && (
         <p className="pointer-events-none absolute inset-x-0 top-4 z-[400] mx-auto w-fit rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-600 shadow-card">

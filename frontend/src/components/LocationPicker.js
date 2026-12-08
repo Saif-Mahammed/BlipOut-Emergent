@@ -2,18 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { LocateFixed, MapPin, Search, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useShop } from "@/context/ShopContext";
-import { loadMaps, staticMap, MAPS_KEY } from "@/lib/maps";
+import { getMapsKey, loadMaps, staticMap } from "@/lib/maps";
 import { Btn } from "@/components/Primitives";
 import ResponsiveSheet from "@/components/ResponsiveSheet";
 
 const RadiusPreview = ({ lat, lng }) => {
-  const src = staticMap(lat, lng, { zoom: 11 });
+  const [key, setKey] = useState("");
+  useEffect(() => { getMapsKey().then(setKey).catch(() => null); }, []);
+  const src = staticMap(lat, lng, { zoom: 11, key });
+  const osmSrc = lat != null && lng != null
+    ? `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(`${lng - 0.045},${lat - 0.03},${lng + 0.045},${lat + 0.03}`)}&layer=mapnik&marker=${encodeURIComponent(`${lat},${lng}`)}`
+    : null;
   return (
     <div data-testid="radius-preview" className="relative aspect-[2/1] overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-100 to-slate-200">
-      {src && <img src={src} alt="Delivery radius" className="h-full w-full object-cover" />}
-      <div className="absolute left-1/2 top-1/2 aspect-square h-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-slate-900/40 bg-slate-900/[0.04]" />
-      <span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-900 ring-4 ring-white" />
-      <span className="absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-card">Within 10 km</span>
+      {src ? <img src={src} alt="Delivery radius" className="h-full w-full object-cover" /> : osmSrc ? <iframe title="Neighborhood map" src={osmSrc} className="pointer-events-none h-full w-full border-0" loading="lazy" /> : null}
+      <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-slate-900/40 bg-slate-900/[0.04]" />
+      <span className="pointer-events-none absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-900 ring-4 ring-white" />
+      <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-card">Within 10 km</span>
     </div>
   );
 };
@@ -36,27 +41,29 @@ export default function LocationPicker() {
   useEffect(() => { if (locationOpen) { setDraft(location); setQuery(""); setResults([]); setLocationError(""); setMapsUnavailable(false); } }, [locationOpen, location]);
 
   useEffect(() => {
-    if (!locationOpen || !MAPS_KEY) return;
+    if (!locationOpen) return;
     let ac;
     const t = setTimeout(() => {
-      loadMaps().then((g) => {
-        if (!inputRef.current) return;
-        ac = new g.maps.places.Autocomplete(inputRef.current, { componentRestrictions: { country: "in" }, fields: ["formatted_address", "geometry", "name"] });
-        ac.addListener("place_changed", () => {
-          const p = ac.getPlace();
-          if (!p.geometry) return;
-          setDraft({ label: p.formatted_address || p.name, lat: p.geometry.location.lat(), lng: p.geometry.location.lng() });
+      getMapsKey().then((k) => {
+        if (!k) { setMapsUnavailable(true); return null; }
+        return loadMaps().then((g) => {
+          if (!inputRef.current) return;
+          ac = new g.maps.places.Autocomplete(inputRef.current, { componentRestrictions: { country: "in" }, fields: ["formatted_address", "geometry", "name"] });
+          ac.addListener("place_changed", () => {
+            const p = ac.getPlace();
+            if (!p.geometry) return;
+            setDraft({ label: p.formatted_address || p.name, lat: p.geometry.location.lat(), lng: p.geometry.location.lng() });
+          });
         });
       }).catch(() => {
         setMapsUnavailable(true);
-        setLocationError("Google Maps search is unavailable. You can still search by neighborhood or pincode.");
       });
     }, 120);
     return () => { clearTimeout(t); if (ac) window.google?.maps.event.clearInstanceListeners(ac); };
   }, [locationOpen]);
 
   useEffect(() => {
-    if ((!mapsUnavailable && MAPS_KEY) || query.trim().length < 3) { setResults([]); return; }
+    if (!mapsUnavailable || query.trim().length < 3) { setResults([]); return; }
     const t = setTimeout(() => searchOsm(query.trim()).then(setResults).catch(() => setResults([])), 500);
     return () => clearTimeout(t);
   }, [query, mapsUnavailable]);
@@ -69,10 +76,16 @@ export default function LocationPicker() {
       async ({ coords }) => {
         let label = `Current location (${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)})`;
         try {
-          const g = await loadMaps();
-          const { results: r } = await new g.maps.Geocoder().geocode({ location: { lat: coords.latitude, lng: coords.longitude } });
-          label = r?.[0]?.formatted_address || label;
-        } catch { /* label stays generic without Maps */ }
+          const k = await getMapsKey();
+          if (k) {
+            const g = await loadMaps();
+            const { results: r } = await new g.maps.Geocoder().geocode({ location: { lat: coords.latitude, lng: coords.longitude } });
+            label = r?.[0]?.formatted_address || label;
+          } else {
+            const osm = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${coords.latitude}&lon=${coords.longitude}`, { headers: { Accept: "application/json" } }).then((r) => r.json());
+            label = osm?.display_name || label;
+          }
+        } catch { /* label stays generic if geocoding fails */ }
         setDraft({ label, lat: coords.latitude, lng: coords.longitude });
         setLocationError("");
         setLocating(false);
