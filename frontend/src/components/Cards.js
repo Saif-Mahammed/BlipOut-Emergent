@@ -64,12 +64,12 @@ export const StoreCover = ({ s }) => {
 
 export const directionsUrl = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
-export const StoreCard = ({ s }) => {
+export const StoreCard = ({ s, fullWidth = false }) => {
   const hasCoords = s.lat != null && s.lng != null;
   const [reviews, setReviews] = useState(false);
   return (
     <div data-testid={`store-card-${s.id}`}
-      className="group flex w-[min(18rem,80vw)] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover sm:w-80">
+      className={`group flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover sm:w-80 ${fullWidth ? "w-full" : "w-[min(18rem,80vw)]"}`}>
       <div className="relative">
         <Link to={`/s/${s.id}`} aria-label={`Open ${s.name}`}><Img src={s.image} name={s.name} className="aspect-[16/9] w-full" fallback={<StoreCover s={s} />} /></Link>
         <span className="notranslate absolute -bottom-6 left-4 grid h-12 w-12 place-items-center rounded-xl border-[3px] border-white bg-slate-900 text-sm font-bold tracking-tight text-white shadow-card">{initials(s.name)}</span>

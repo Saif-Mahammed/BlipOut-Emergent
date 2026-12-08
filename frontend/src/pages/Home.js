@@ -146,7 +146,7 @@ export default function Home() {
               <StoreMap center={center} stores={shownStores} onBrowse={(id) => nav(`/s/${id}`)} />
             ) : (
               <div data-testid="store-list" className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-3 pt-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-                {shownStores.map((s) => <StoreCard key={s.id} s={s} />)}
+                {shownStores.map((s) => <StoreCard key={s.id} s={s} fullWidth={shownStores.length === 1} />)}
               </div>
             )}
           </Section>
