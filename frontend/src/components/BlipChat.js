@@ -38,6 +38,12 @@ export default function BlipChat() {
 
   useEffect(() => { localStorage.setItem(SESSION_KEY, session); }, [session]);
   useEffect(() => { localStorage.setItem(HIST_KEY, JSON.stringify(msgs.slice(-40))); end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   if (pathname === "/" || pathname === "/login") return null;
 
@@ -62,13 +68,15 @@ export default function BlipChat() {
         {!open && (
           <motion.button key="fab" data-testid="blipchat-open" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} whileTap={{ scale: 0.92 }}
             onClick={() => setOpen(true)} aria-label="Open Blip AI"
-            className={`fixed right-3 z-30 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-slate-900 text-sm font-semibold text-white shadow-[0_18px_40px_-12px_rgba(15,23,42,.6)] hover:bg-slate-800 sm:h-14 sm:w-auto sm:pl-4 sm:pr-5 lg:right-6 ${["store_owner", "thela_vendor"].includes(role) ? "bottom-4 lg:bottom-6" : count ? "bottom-[9.5rem] lg:bottom-28" : "bottom-[5.25rem] lg:bottom-6"}`}>
+            className={`fixed right-3 z-30 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-slate-900 text-sm font-semibold text-white shadow-[0_18px_40px_-12px_rgba(15,23,42,.6)] hover:bg-slate-800 sm:h-14 sm:w-auto sm:pl-4 sm:pr-5 lg:right-6 ${["store_owner", "thela_vendor"].includes(role) ? "bottom-20 lg:bottom-6" : count ? "bottom-[9.5rem] lg:bottom-28" : "bottom-[5.25rem] lg:bottom-6"}`}>
             <span className="grid h-8 w-8 place-items-center rounded-full bg-indigo-400 text-slate-900"><Sparkles className="h-4 w-4" /></span><span className="hidden sm:inline">Blip AI</span>
           </motion.button>
         )}
       </AnimatePresence>
       <AnimatePresence>
         {open && (
+          <>
+          <motion.div key="backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-slate-950/20 backdrop-blur-[1px]" />
           <motion.div key="panel" data-testid="blipchat-panel" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ type: "spring", damping: 26, stiffness: 300 }}
             className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#FAF7F2] shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:w-[400px] sm:rounded-3xl">
             <div className="flex items-center gap-3 bg-slate-900 px-4 py-3.5 text-white">
@@ -101,6 +109,7 @@ export default function BlipChat() {
               <button data-testid="blipchat-send" type="submit" disabled={busy || !text.trim()} aria-label="Send" className="grid h-11 w-11 place-items-center rounded-full bg-slate-900 text-white transition-transform hover:bg-slate-800 active:scale-90 disabled:opacity-40"><Send className="h-4 w-4" /></button>
             </form>
           </motion.div>
+          </>
         )}
       </AnimatePresence>
     </>

@@ -120,17 +120,29 @@ export const toPost = (p = {}) => ({
   createdAt: p.created_at ?? p.createdAt ?? null,
 });
 
-export const toNote = (n = {}) => ({
-  id: String(n.id ?? n._id ?? ""),
-  title: n.title ?? "BlipOut",
-  body: n.body ?? n.message ?? n.text ?? "",
-  kind: (n.kind ?? n.type ?? "info").toLowerCase(),
-  link: n.link ?? n.url ?? n.action_url ?? n.data?.link ?? null,
-  orderId: n.order_id ?? n.orderId ?? n.data?.order_id ?? n.data?.orderId ?? null,
-  storeId: n.store_id ?? n.storeId ?? n.data?.store_id ?? null,
-  read: !!(n.read ?? n.is_read ?? n.seen),
-  createdAt: n.created_at ?? n.createdAt ?? null,
-});
+export const toNote = (n = {}) => {
+  const meta = n.data_json ?? n.metadata ?? n.data ?? {};
+  const rawKind = String(n.kind ?? n.type ?? "info").toLowerCase();
+  const kind = rawKind.includes("refund") ? "refund"
+    : rawKind.includes("cancel") ? "cancel"
+    : rawKind.includes("dispute") ? "dispute"
+    : rawKind.includes("community") ? "community"
+    : rawKind.includes("review") ? "review"
+    : rawKind.includes("special") ? "special"
+    : rawKind.includes("order") || rawKind.includes("delivery_otp") || rawKind.includes("handoff") ? "order"
+    : rawKind;
+  return {
+    id: String(n.id ?? n._id ?? ""),
+    title: n.title ?? "BlipOut",
+    body: n.body ?? n.message ?? n.text ?? "",
+    kind,
+    link: n.link ?? n.url ?? n.action_url ?? meta.link ?? meta.url ?? null,
+    orderId: n.order_id ?? n.orderId ?? meta.order_id ?? meta.orderId ?? null,
+    storeId: n.store_id ?? n.storeId ?? meta.store_id ?? meta.storeId ?? null,
+    read: !!(n.read ?? n.is_read ?? n.seen),
+    createdAt: n.created_at ?? n.createdAt ?? null,
+  };
+};
 
 export const todaysSpecials = (s) => (s?.specials?.length && (!s.specialsUpdatedAt || isToday(s.specialsUpdatedAt)) ? s.specials : []);
 

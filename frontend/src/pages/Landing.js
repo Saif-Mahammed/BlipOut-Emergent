@@ -106,8 +106,9 @@ export default function Landing() {
         <motion.div style={{ y: textY }} className="pointer-events-none absolute -left-32 top-1/2 h-72 w-72 rounded-full bg-emerald-200/25 blur-3xl" />
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8 lg:pb-28 lg:pt-20">
           <motion.div {...fade}>
-            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-card">
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /><span className="notranslate font-semibold text-indigo-700">{region.badge}</span> · hyperlocal, the way your street works
+            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-card">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+              <span><span className="notranslate font-semibold text-indigo-700">{region.badge}</span> · hyperlocal, the way your street works</span>
             </span>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.02] text-slate-900 sm:text-5xl lg:text-6xl">
               Your neighbourhood, <span className="bg-gradient-to-r from-indigo-600 to-indigo-400 bg-clip-text text-transparent">in stock</span> and one tap away.

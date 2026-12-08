@@ -30,7 +30,7 @@ export const Kpi = ({ label, value, loading, testid, hint, className = "" }) => 
   <div data-testid={testid} className={`${className} min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-5`}>
     <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-500 sm:text-xs">{label}</p>
     {loading ? <Skeleton className="mt-3 h-8 w-20 rounded-lg bg-slate-200/70" /> : <div className="mt-2 truncate text-xl font-semibold sm:text-2xl tabular-nums tracking-tight text-slate-900">{value ?? "—"}</div>}
-    {hint && <p className="mt-1 truncate text-xs text-slate-400">{hint}</p>}
+    {hint && <p className="mt-1 line-clamp-2 text-xs leading-snug text-slate-400">{hint}</p>}
   </div>
 );
 

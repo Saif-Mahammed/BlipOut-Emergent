@@ -24,6 +24,7 @@ export const Logo = () => {
 
 const AccountMenu = () => {
   const { isAuthed, user, role, signOut, updateUser } = useAuth();
+  const { setTopupOpen } = useShop();
   const nav = useNavigate();
   const [nameOpen, setNameOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -65,6 +66,8 @@ const AccountMenu = () => {
         <DropdownMenuLabel className="truncate text-xs font-normal text-slate-500">{label}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {!(["store_owner", "thela_vendor"].includes(role)) && <DropdownMenuItem data-testid="menu-orders" onClick={() => nav("/orders")}>Orders</DropdownMenuItem>}
+        {!(["store_owner", "thela_vendor"].includes(role)) && <DropdownMenuItem data-testid="menu-wallet" onClick={() => { setTopupOpen(true); }}>Wallet</DropdownMenuItem>}
+        <DropdownMenuItem data-testid="menu-support" onClick={() => nav("/account#support")}>Help &amp; support</DropdownMenuItem>
         {role === "thela_vendor" && <DropdownMenuItem data-testid="menu-thela-console" onClick={() => nav("/thela")}>Thela Workspace</DropdownMenuItem>}
         {role === "store_owner" && <DropdownMenuItem data-testid="menu-store-console" onClick={() => nav("/store")}>Store Console</DropdownMenuItem>}
         <DropdownMenuItem data-testid="menu-edit-name" onClick={() => { setNameDraft(user?.name || ""); setNameOpen(true); }}>Edit name</DropdownMenuItem>

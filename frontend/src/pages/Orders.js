@@ -22,6 +22,12 @@ const OrderDetail = ({ id }) => {
   const [invoiceError, setInvoiceError] = useState(null);
   const [invoiceUrl, setInvoiceUrl] = useState(null);
   useEffect(() => () => { if (invoiceUrl) URL.revokeObjectURL(invoiceUrl); }, [invoiceUrl]);
+  useEffect(() => {
+    if (!invoiceUrl) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setInvoiceUrl(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [invoiceUrl]);
 
   const load = useCallback(() => api.order(id).then((d) => { setOrder(toOrder({ ...(d.order || d), items: d.items || d.order?.items || [], proofs: d.proofs || d.order?.proofs || [] })); setError(null); }).catch((e) => setError(errorMessage(e))), [id]);
   useEffect(() => { setOrder(null); load(); }, [load]);
@@ -88,6 +94,7 @@ export default function Orders() {
   const { isAuthed, loading: authLoading } = useAuth();
   const { orderId } = useParams();
   const [state, setState] = useState({ loading: true, error: null, list: [] });
+  const [storeNames, setStoreNames] = useState({});
 
   const load = useCallback(() => {
     setState((s) => ({ ...s, loading: true, error: null }));
@@ -96,6 +103,14 @@ export default function Orders() {
       .catch((e) => setState({ loading: false, error: errorMessage(e), list: [] }));
   }, []);
   useEffect(() => { if (isAuthed) load(); }, [isAuthed, load]);
+  useEffect(() => {
+    if (!isAuthed) return;
+    api.stores().then((d) => {
+      const map = {};
+      asList(d, "stores").forEach((s) => { if (s?.id && s?.name) map[String(s.id)] = s.name; });
+      setStoreNames(map);
+    }).catch(() => null);
+  }, [isAuthed]);
 
   if (!authLoading && !isAuthed) return <Navigate to="/login" replace />;
 
@@ -115,7 +130,7 @@ export default function Orders() {
                 className={`flex w-full items-center gap-3 rounded-2xl border bg-white p-4 text-left shadow-card transition-colors ${String(orderId) === String(o.id) ? "border-slate-900" : "border-slate-200 hover:border-slate-300"}`}>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="min-w-0 truncate text-sm font-semibold text-slate-900">{o.storeName || `Order #${o.code}`}</span>
+                    <span className="min-w-0 truncate text-sm font-semibold text-slate-900">{o.storeName || storeNames[String(o.storeId)] || `Order #${o.code}`}</span>
                     <StatusBadge status={o.status} />
                   </div>
                   <p className="mt-1 text-xs text-slate-500">{[when(o.createdAt), o.items.length ? `${o.items.length} ${o.items.length === 1 ? "item" : "items"}` : null, inr(o.total)].filter(Boolean).join(" · ")}</p>

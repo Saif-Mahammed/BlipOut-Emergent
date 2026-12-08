@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Checkbox } from "@/components/ui/checkbox";
 import { api, errorMessage } from "@/lib/api";
+import { useShop } from "@/context/ShopContext";
 import { Btn } from "@/components/Primitives";
 
 const STEP_OF = { pending: 0, placed: 0, new: 0, confirmed: 1, preparing: 2, ready_for_pickup: 2, store_handoff: 3, out_for_delivery: 3, delivered: 3 };
@@ -27,7 +28,7 @@ export const Tracker = ({ order }) => {
   const steps = [
     ["placed", "Order Placed"],
     ["accepted", "Accepted by Store"],
-    ["progress", pickup ? "Preparing / Ready for Pickup" : "Preparing"],
+    ["progress", "Preparing"],
     ["completed", order.status === "delivered" ? (pickup ? "Picked up" : "Delivered by Store") : (pickup ? "Ready for Pickup" : "Store Delivery")],
   ];
   return (
@@ -91,14 +92,17 @@ const REASONS = ["Missing item", "Damaged item", "Wrong item", "Store didn't han
 const REFUND_TONE = { approved: "bg-emerald-50 text-emerald-800", processed: "bg-emerald-50 text-emerald-800", completed: "bg-emerald-50 text-emerald-800", rejected: "bg-rose-50 text-rose-700", escalated: "bg-amber-50 text-amber-800" };
 
 export const AiOrderStatus = ({ order, onChanged }) => {
+  const { refreshWallet } = useShop();
   const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const cancellable = ["pending", "placed", "new"].includes(order.status);
   const cancel = async () => {
-    if (!window.confirm("Cancel this order? Any refund will depend on the order's eligibility and will be shown after cancellation.")) return;
     setBusy(true);
     try {
       const d = await api.cancelOrder(order.id, { reason: "Cancelled by customer", by: "customer" });
       toast.success(d?.payment_status === "refunded" ? "Order cancelled · refund initiated" : "Order cancelled");
+      setConfirmOpen(false);
+      await refreshWallet();
       onChanged?.();
     }
     catch (e) { toast.error(errorMessage(e)); }
@@ -115,9 +119,21 @@ export const AiOrderStatus = ({ order, onChanged }) => {
       {cancellable && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3">
         <p data-testid="autocancel-note" className="text-xs text-slate-600">{order.autoCancelAt ? `If the store doesn't accept by ${new Date(order.autoCancelAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}, BlipOut cancels the order and starts the refund automatically.` : "BlipOut automatically cancels unaccepted orders and starts the refund."}</p>
-          <Btn data-testid="cancel-order-btn" variant="secondary" disabled={busy} onClick={cancel} className="h-9"><XCircle className="h-4 w-4" />{busy ? "Cancelling…" : "Cancel order"}</Btn>
+          <Btn data-testid="cancel-order-btn" variant="secondary" disabled={busy} onClick={() => setConfirmOpen(true)} className="h-9"><XCircle className="h-4 w-4" />{busy ? "Cancelling…" : "Cancel order"}</Btn>
         </div>
       )}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent data-testid="cancel-confirm-dialog" className="rounded-2xl sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold tracking-tight">Cancel this order?</DialogTitle>
+            <DialogDescription>Any refund will depend on the order's eligibility and will be shown after cancellation.</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Btn type="button" variant="secondary" disabled={busy} onClick={() => setConfirmOpen(false)}>Keep order</Btn>
+            <Btn type="button" data-testid="confirm-cancel-order-btn" disabled={busy} onClick={cancel} className="bg-rose-600 text-white hover:bg-rose-700">{busy ? "Cancelling…" : "Yes, cancel order"}</Btn>
+          </div>
+        </DialogContent>
+      </Dialog>
       {["confirmed", "preparing", "ready_for_pickup", "store_handoff", "out_for_delivery"].includes(order.status) && <p data-testid="cancel-window-note" className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">This order is already in progress. Contact the store or report an issue if it needs to be cancelled.</p>}
     </>
   );
