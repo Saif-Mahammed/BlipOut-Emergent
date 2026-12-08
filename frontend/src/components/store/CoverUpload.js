@@ -27,6 +27,7 @@ export default function CoverUpload({ storeId, store, onSaved }) {
   const src = preview || store.image;
   return (
     <Panel title="Storefront photo" meta="Shown on your card and map pin" testid="cover-panel">
+      <div className="p-4 sm:p-5">
       <button data-testid="cover-upload-btn" onClick={() => input.current.click()} disabled={busy}
         className="group relative block aspect-[16/7] w-full overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 text-left transition-colors hover:border-slate-900">
         {src && <img data-testid="cover-preview" src={src} alt="Storefront" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />}
@@ -38,6 +39,7 @@ export default function CoverUpload({ storeId, store, onSaved }) {
       </button>
       <input ref={input} data-testid="cover-file-input" type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} />
       <p className="mt-2 text-xs text-slate-500">Tip: shoot in daylight, landscape, with your board visible. JPG or PNG up to 5 MB.</p>
+      </div>
     </Panel>
   );
 }

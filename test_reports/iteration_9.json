@@ -1,0 +1,66 @@
+{
+  "summary": "Frontend-only E2E test of the BlipOut UX overhaul on the preview URL, using the real local Node backend. Roles tested: customer, store owner and thela vendor (login by token injection). Working: shop -> store page -> product page navigation, back/forward and refresh; store search; Ask the store; cart drawer with fee breakdown; wallet payment for pickup and delivery orders (redirects to /orders, wallet chip goes down); orders list/detail split view on desktop and single view with 'All orders' back button on mobile; item names and prices; friendly status labels (Waiting for store / Ready for pickup / Completed / Cancelled); receipt opens in an in-app dialog; Cancel order (refund made); wallet page shows real balance and transactions, and tapping an order transaction opens /orders/<id>; support ticket create + list; account links; NotFound page; /admin redirects non-admins; no Admin text anywhere; store tabs synced to ?tab= with back/reload/sticky; KPIs 2-column on mobile; accept -> preparing -> ready -> handoff; wrong OTP rejected; correct buyer OTP completes pickup and delivery orders; seller KYC 'Verified seller'; listing/delivery switches; specials editor; cover upload; Scan to add / Add manually; thela tabs synced to URL, sticky, OTP placeholder not clipped. No horizontal overflow on any requested route at 320/360/390/768/1280, checked per element (two overflows found and fixed). Main failures: order notifications open the store page instead of the order, and proof-photo upload is rejected by the backend.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/v1/orders/:id/proofs", "issue": "Backend deliberately retired this route (order-routes.js router.use -> retiredDeliveryEndpoint, 410 DELIVERY_OPERATIONS_RETIRED: 'BlipOut does not assign, track, or verify deliveries'). The new proof-of-delivery upload UI (proof-input-<id>) can never succeed with this backend."},
+      {"endpoint": "POST /api/v1/ai/chat", "issue": "503 AI_SERVICE_NOT_CONFIGURED in local env, so Blip AI always fails. Environment limitation, but see the frontend error-message item."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "NotificationBell / normalize.toNote", "issue": "Clicking an order notification (e.g. 'Your handoff code is ready', 'Payment protected') opens /s/<storeId> instead of /orders/<orderId>. Backend puts orderId/storeId in n.data_json and n.metadata, but toNote only reads n.order_id / n.orderId / n.data.*, so orderId is null and the storeId fallback wins. Fix: in toNote read n.data_json?.orderId ?? n.metadata?.orderId (same for storeId and link). Also map type values like order_paid_held and delivery_otp_generated to the order kind.", "selector": "[data-testid^=notif-]", "priority": "HIGH"},
+      {"component": "store/OrderQueue proof upload", "issue": "'Add proof-of-delivery photo' on store_handoff delivery orders calls the retired /proofs endpoint and always shows an error toast. Hide it or use a supported endpoint; check with the user, since the backend says it does not handle delivery proofs.", "selector": "[data-testid^=proof-input-]", "priority": "HIGH"},
+      {"component": "store/OrderQueue", "issue": "Store owner order cards show the placeholder 'Order items' instead of item names, because GET /api/v1/orders?storeId= returns no items. The owner can't see what to prepare. Load the detail with api.order(id) per card (or an expand view) and show the items.", "selector": "[data-testid^=queue-order-]", "priority": "MEDIUM"},
+      {"component": "Wallet chip after cancel", "issue": "After 'Order cancelled · refund initiated', the header wallet-badge stays at the old balance (₹588) while the API already shows ₹683. Refresh the wallet after cancel/refund.", "selector": "[data-testid=wallet-badge]", "priority": "MEDIUM"},
+      {"component": "Orders list rows", "issue": "Rows show 'Order #BO-…' instead of the store name and no item count (the list API has store_id but no store name or items). You could look up the name from cached stores by store_id.", "selector": "[data-testid^=order-row-]", "priority": "LOW"},
+      {"component": "BlipChat error", "issue": "When the backend returns 503 with message 'AI chat is not configured…', the chat shows a generic 'Something went wrong while processing the request.' Show the backend message. Escape does not close the chat panel and there is no backdrop.", "selector": "[data-testid=blipchat-panel]", "priority": "LOW"},
+      {"component": "OrderQueue OTP input", "issue": "The buyer 4-digit code input has no data-testid (only aria-label).", "selector": "input[aria-label='Buyer handoff code']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Customer cancel order", "issue": "Uses the native window.confirm() instead of an in-app AlertDialog. This is inconsistent with the 'popups behave' goal, and the action silently does nothing when the native dialog is dismissed or blocked (e.g. in webviews).", "affected_selectors": ["[data-testid=cancel-order-btn]"]}
+    ],
+    "design_issues": [
+      {"screen": "Blip AI floating button", "issues": ["Mobile order detail: the FAB covers the Total amount (₹10… clipped).", "Product page: the FAB overlaps the right edge of the 'View cart' button.", "Store owner (bottom-4): the FAB covers 'Post today's menu' (specials) and the catalog 'Save changes' button. Add bottom padding to the dashboard or raise the FAB."]},
+      {"screen": "Order tracker (pickup)", "issues": ["Shows both 'Preparing / Ready for Pickup' and 'Ready for Pickup' steps, which is redundant and confusing."]},
+      {"screen": "Store/Thela KPIs mobile", "issues": ["Hint text is truncated: 'Excludes cancelled orde…', 'Awaiting doorstep O…'."]},
+      {"screen": "Landing hero pill (390px)", "issues": ["'Our neighborhood · hyperlocal, the way your street works' pill wraps into two awkward columns."]},
+      {"screen": "Shop store grid (mobile)", "issues": ["A single store card is ~287px wide at 390, leaving an empty gutter on the right; it should be full width on mobile."]},
+      {"screen": "Desktop account dropdown", "issues": ["No Wallet or Help & support entries (only reachable from /account)."]},
+      {"screen": "Invoice dialog", "issues": ["Escape does not close it while focus is inside the receipt iframe; the X button works."]},
+      {"screen": "Global CSS", "issues": ["index.css sets html, body { overflow-x: clip }, which hides real overflow, so a scrollWidth==innerWidth check always passes. Overflow was verified per element instead."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix normalize.toNote to read data_json/metadata orderId/storeId/link so order notifications open /orders/<id> (HIGH)",
+    "Remove or replace the proof-photo upload in OrderQueue — backend returns 410 DELIVERY_OPERATIONS_RETIRED for /orders/:id/proofs (HIGH)",
+    "Show item names in store OrderQueue cards (fetch order detail) (MEDIUM)",
+    "Refresh the wallet balance after order cancel/refund (MEDIUM)",
+    "Replace window.confirm in the cancel flow with an in-app AlertDialog",
+    "Stop the Blip AI FAB covering primary actions (order total, product CTA, store-owner save buttons)",
+    "Show backend error messages in BlipChat; add Escape-to-close",
+    "Minor: store name in order rows, redundant tracker step, truncated KPI hints, landing pill wrap, full-width store card on mobile, data-testid on the OTP input"
+  ],
+  "critical_code_review_comments": [
+    "NotificationBell.destination relies on toNote.orderId, which is never filled for this backend (payload uses data_json/metadata).",
+    "OrderQueue proof upload targets a retired endpoint.",
+    "Dash Panel has no inner padding, and SpecialsEditor/CoverUpload depended on it, so inputs sat flush against the card border and overflowed at 320/360. Fixed by the tester.",
+    "ThelaDashboard cart-name input used flex-1 inside a flex-col form, so its height collapsed to ~18px on mobile. Fixed by the tester.",
+    "ThelaDashboard.js is 511 lines; consider splitting it into tab components.",
+    "Login is rate-limited to 10 per 15 minutes per IP/account; future test agents should reuse tokens."
+  ],
+  "updated_files": [
+    "/app/frontend/src/components/store/SpecialsEditor.js (wrapped content in p-4 sm:p-5)",
+    "/app/frontend/src/components/store/CoverUpload.js (wrapped content in p-4 sm:p-5)",
+    "/app/frontend/src/components/Dash.js (Panel: added min-w-0)",
+    "/app/frontend/src/pages/ThelaDashboard.js (cart name input: w-full shrink-0 sm:flex-1)"
+  ],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "~88% (2 high-priority failures: notification routing, proof upload; rest pass)"},
+  "seed_data_creation": "Created through the UI as customer@blipout.local: wallet orders BO-1796741036387-B26976 (pickup, completed via OTP), BO-1796741394349-DB415B (delivery, completed via OTP), BO-1796741980242-EC8730 (cancelled). Also a support ticket 'TEST_ ticket subject' and a store inquiry 'TEST_ Are you open on Sunday?'. There is no delete API in the UI for orders/tickets, so they remain. The store delivery switch was turned ON for the delivery test and restored to OFF. Customer wallet went from ₹897 to ₹683. Pre-existing order BO-1796740435371-3013BA (ready_for_pickup, OTP 5635) was left untouched.",
+  "test_credentials": "Used /app/memory/test_credentials.md (customer/owner/thela @blipout.local / BlipOutLocal123). No admin credentials exist, so the admin-signed-in AdminUnavailable page was NOT tested; only non-admin redirect from /admin was.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login API is rate-limited (10 per 15 min). Fetch tokens once with curl and inject them via localStorage blipout_token, plus blipout_legal_acceptance, blipout_onboarded and blipout_location (Tirupati). Store id 2ca900b2-6b6a-4fe1-84ce-839b2c414fee; product 79a0bcae-8654-4ce0-b2fa-9dccc380bdbb (Farm Fresh Eggs ₹95). The store is pickup-only by default; toggle store-delivery-switch to test delivery, then restore it. html/body use overflow-x: clip, so check overflow per element. Retest: notification -> order routing, proof upload outcome, OrderQueue item names, wallet refresh after cancel, FAB overlap.",
+  "rca of the issue": "Notification misroute: the backend notification payload is {type, data_json:{orderId, storeId}, metadata:{...}, store_id}. normalize.toNote reads n.data?.orderId, which doesn't exist, so orderId=null. NotificationBell.destination then falls to `if (n.storeId && role==='customer') return /s/<storeId>`. Repro: as customer, place a wallet order, open the bell, click 'Your handoff code is ready' -> lands on the store page. Fix: read data_json/metadata in toNote. Proof upload: backend order-routes.js router.use blocks /proofs and returns 410, so the frontend feature has no working backend."
+}

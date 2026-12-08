@@ -496,7 +496,7 @@ export default function ThelaDashboard() {
                 value={cartName}
                 onChange={(e) => setCartName(e.target.value)}
                 placeholder="Your street cart name"
-                className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                className="h-11 w-full shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-slate-900 sm:flex-1"
               />
               <button type="submit" disabled={savingName || cartName.trim().length < 2} className="h-11 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
                 {savingName ? "Saving…" : "Save Name"}

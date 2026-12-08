@@ -23,6 +23,7 @@ export default function SpecialsEditor({ storeId, store, onSaved }) {
   };
   return (
     <Panel title={<span className="flex items-center gap-2"><Flame className="h-4 w-4 text-indigo-500" />Today's specials</span>} meta="Resets at midnight" testid="specials-panel">
+      <div className="p-4 sm:p-5">
       <div className="space-y-2">
         {rows.map((r, i) => (
           <div key={i} className="flex gap-2">
@@ -38,6 +39,7 @@ export default function SpecialsEditor({ storeId, store, onSaved }) {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <button data-testid="special-add" disabled={rows.length >= 8} onClick={() => setRows((r) => [...r, { name: "", price: "" }])} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 disabled:opacity-40"><Plus className="h-4 w-4" />Add item</button>
         <Btn data-testid="specials-save" onClick={save} disabled={busy}>{busy ? "Posting…" : "Post today's menu"}</Btn>
+      </div>
       </div>
     </Panel>
   );
