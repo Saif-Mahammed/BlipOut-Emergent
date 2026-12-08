@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api, errorMessage } from "@/lib/api";
+import { pickUser } from "@/lib/normalize";
 import { Shell, Kpi, Panel, SubTabs, when } from "@/components/Dash";
 import { EmptyState, ErrorState, Img } from "@/components/Primitives";
 import ThelaPin from "@/components/store/ThelaPin";
@@ -44,8 +45,9 @@ export default function ThelaDashboard() {
     if (clean.length < 2 || savingName) return;
     setSavingName(true);
     try {
-      await api.updateProfile({ fullName: clean });
-      updateUser?.({ name: clean, fullName: clean, full_name: clean });
+      const saved = await api.updateProfile({ fullName: clean });
+      const session = await api.session().catch(() => null);
+      updateUser?.({ ...(pickUser(session) || pickUser(saved) || {}), name: clean, fullName: clean, full_name: clean });
       toast.success("Cart name updated across the app!");
     } catch (err) {
       toast.error(errorMessage(err));
